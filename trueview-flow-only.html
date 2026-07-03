@@ -1,0 +1,3039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrueView in ODC Studio - Flow</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #F0F2F5;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      color: #1a1a1a;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      display: none;
+    }
+    .sidebar.s-nav-collapsed {
+      width: 36px;
+      padding: 12px 0;
+      overflow: hidden;
+    }
+    .sidebar.s-nav-collapsed .sidebar-inner { display: none; }
+    .sidebar-toggle {
+      position: absolute; top: 12px; right: -12px;
+      width: 24px; height: 24px; background: #2E3040;
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 10; font-size: 11px; color: #888;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sidebar-toggle:hover { background: #3D4060; color: #CCC; }
+    .sidebar-toggle-rail {
+      width: 36px; flex-shrink: 0; background: #1E1F26;
+      display: none; align-items: flex-start; justify-content: center;
+      padding-top: 12px;
+    }
+    .sidebar-toggle-rail.visible { display: flex; }
+    .sidebar-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: #555; padding: 0 8px; margin-bottom: 8px;
+    }
+    .sidebar-section-header {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: #555; padding: 4px 8px;
+      display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; border-radius: 4px; transition: color 0.15s;
+      user-select: none;
+    }
+    .sidebar-section-header:hover { color: #888; }
+    .sidebar-section-arrow { font-size: 9px; transition: transform 0.18s; display: inline-block; }
+    .sidebar-section-body { overflow: hidden; display: flex; flex-direction: column; gap: 0; }
+    .sidebar-section-body.collapsed { display: none; }
+    .alt-card {
+      border-radius: 8px; padding: 14px 16px; cursor: pointer;
+      border: 1.5px solid transparent; transition: background 0.15s, border-color 0.15s;
+      background: rgba(255,255,255,0.05);
+    }
+    .alt-card:hover { background: rgba(255,255,255,0.09); }
+    .alt-card.active { background: rgba(255,255,255,0.10); }
+    .alt-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+    .alt-a .alt-tag { color: #64B5F6; }
+    .alt-b .alt-tag { color: #81C784; }
+    .alt-c .alt-tag { color: #FFB74D; }
+    .alt-d .alt-tag { color: #4DD0E1; }
+    .alt-e .alt-tag { color: #F48FB1; }
+    .alt-f .alt-tag { color: #AED581; }
+    .alt-card.active.alt-a { border-color: #64B5F6; }
+    .alt-card.active.alt-b { border-color: #81C784; }
+    .alt-card.active.alt-c { border-color: #FFB74D; }
+    .alt-card.active.alt-d { border-color: #4DD0E1; }
+    .alt-card.active.alt-e { border-color: #F48FB1; }
+    .alt-card.active.alt-f { border-color: #AED581; }
+    .alt-card.active.mentor-card { border-color: #80CBC4; }
+    .alt-title { font-size: 13px; font-weight: 600; color: #EFEFEF; margin-bottom: 4px; line-height: 1.3; }
+    .alt-desc { font-size: 11px; color: #777; line-height: 1.5; }
+
+    /* ── Flow entry (top of sidebar) ── */
+    .naming-card.active { border-color: #CE93D8 !important; background: rgba(156,111,187,0.08); }
+
+    .flow-entry {
+      padding: 12px; border-radius: 6px; cursor: pointer;
+      border: 1.5px solid rgba(129,199,132,0.35);
+      background: rgba(129,199,132,0.06);
+      transition: background 0.15s, border-color 0.15s;
+      margin-bottom: 2px;
+    }
+    .flow-entry:hover { background: rgba(129,199,132,0.13); border-color: #81C784; }
+    .flow-entry.active { background: rgba(129,199,132,0.14); border-color: #81C784; }
+    .flow-entry-eyebrow {
+      font-size: 9px; font-weight: 700; color: #81C784;
+      text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 5px;
+    }
+    .flow-entry-title { font-size: 13px; font-weight: 600; color: #EFEFEF; line-height: 1.3; margin-bottom: 3px; }
+    .flow-entry-desc { font-size: 11px; color: #666; line-height: 1.4; }
+    .sidebar-divider { border: none; border-top: 1px solid rgba(255,255,255,0.07); margin: 8px 0; }
+    .sidebar-footer { margin-top: auto; padding: 12px 8px 0; font-size: 10px; color: #444; line-height: 1.5; }
+
+    /* ── Main ── */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    .topbar {
+      display: none;
+    }
+    .topbar-old {
+      background: #fff; border-bottom: 1px solid #E0E0E0;
+      padding: 14px 24px; display: flex; align-items: center;
+      justify-content: space-between; flex-shrink: 0;
+    }
+    .topbar-left { display: flex; flex-direction: column; gap: 2px; }
+    .topbar-eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #999; font-weight: 700; }
+    .topbar-title { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+    .topbar-tag { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; letter-spacing: 0.04em; }
+    .tag-a { background: #E3F2FD; color: #1565C0; }
+    .tag-b { background: #E8F5E9; color: #2E7D32; }
+    .tag-c { background: #FFF3E0; color: #E65100; }
+    .tag-d { background: #E0F7FA; color: #006064; }
+    .tag-e { background: #FCE4EC; color: #880E4F; }
+    .tag-f { background: #F1F8E9; color: #33691E; }
+
+    .flow-strip {
+      background: #FAFAFA; border-bottom: 1px solid #E8E8E8;
+      padding: 10px 24px; display: flex; align-items: center;
+      flex-shrink: 0; overflow-x: auto; gap: 0;
+    }
+    .flow-node {
+      font-size: 11px; color: #555; background: #fff;
+      border: 1px solid #DDD; border-radius: 6px; padding: 4px 10px;
+      white-space: nowrap; text-align: center; flex-shrink: 0;
+    }
+    .flow-node.hl-a { border-color: #90CAF9; background: #E3F2FD; color: #1565C0; font-weight: 600; }
+    .flow-node.hl-b { border-color: #A5D6A7; background: #E8F5E9; color: #2E7D32; font-weight: 600; }
+    .flow-node.hl-c { border-color: #FFCC80; background: #FFF3E0; color: #E65100; font-weight: 600; }
+    .flow-node.hl-d { border-color: #80DEEA; background: #E0F7FA; color: #006064; font-weight: 600; }
+    .flow-node.hl-e { border-color: #F48FB1; background: #FCE4EC; color: #880E4F; font-weight: 600; }
+    .flow-node.hl-f { border-color: #C5E1A5; background: #F1F8E9; color: #33691E; font-weight: 600; }
+    .flow-arrow { font-size: 13px; color: #CCC; padding: 0 5px; flex-shrink: 0; }
+    .flow-node-clickable:hover { background: #F0F0F0; border-color: #BBB; }
+    .flow-node-active { background: #1a1a1a !important; color: #fff !important; border-color: #1a1a1a !important; font-weight: 600; }
+
+    .canvas {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 24px; overflow: auto; background: #fff;
+    }
+    .flow-mode .canvas { padding: 32px; overflow: hidden; }
+    .flow-mode .studio { max-width: 960px; width: 100%; }
+    .flow-mode .studio-single { max-width: 960px; aspect-ratio: 16/11; }
+    .flow-mode .two-window-layout { max-width: 960px; aspect-ratio: 16/9; }
+
+    /* ── Lo-fi Studio shell ── */
+    .studio {
+      width: 100%; max-width: 1040px;
+      display: flex; flex-direction: column;
+    }
+    /* Single-window studio (used by B and C) */
+    .studio-single {
+      background: #fff; border: 1px solid #CCC;
+      border-radius: 10px; overflow: hidden;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.10);
+      display: flex; flex-direction: column;
+      aspect-ratio: 16/11;
+    }
+
+    /* Window chrome */
+    .win-chrome {
+      background: #F0F0F0; border-bottom: 1px solid #D0D0D0;
+      padding: 10px 14px; display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .win-dot { width: 13px; height: 13px; border-radius: 50%; background: #DDD; }
+    .win-dot.r { background: #EEE; }
+    .win-bar { flex: 1; height: 9px; background: #E4E4E4; border-radius: 4px; margin: 0 8px; }
+
+    /* Studio top bar */
+    .studio-topbar {
+      background: #F8F8F8; border-bottom: 1px solid #E0E0E0;
+      padding: 11px 16px; display: flex; align-items: center; gap: 13px;
+      flex-shrink: 0;
+    }
+    .s-logo { width: 28px; height: 28px; background: #CC0000; border-radius: 6px; flex-shrink: 0; }
+    .s-brand { font-size: 16px; font-weight: 700; color: #333; }
+    .s-tab {
+      font-size: 14px; color: #555; background: #fff;
+      border: 1px solid #DDD; border-radius: 4px 4px 0 0;
+      padding: 6px 16px; border-bottom: none; margin-bottom: -1px;
+    }
+    .s-spacer { flex: 1; }
+    .s-publish {
+      font-size: 14px; font-weight: 700; color: #fff;
+      background: #4CAF50; border-radius: 6px; padding: 6px 16px;
+      line-height: 1; border: 1px solid #4CAF50; display: flex; align-items: center; height: 28px; gap: 6px;
+    }
+    .s-publish.dropdown::after { content: ' ▾'; }
+    .s-mentor { font-size: 14px; color: #555; border: 1px solid #DDD; border-radius: 6px; padding: 6px 14px; }
+
+    /* Sub bar */
+    .studio-subbar {
+      background: #fff; border-bottom: 1px solid #EBEBEB;
+      padding: 5px 12px; display: flex; gap: 10px; align-items: center; flex-shrink: 0;
+    }
+    .s-breadcrumb { font-size: 11px; color: #999; }
+    .s-tools { display: flex; gap: 8px; margin-left: auto; }
+    .s-tool { width: 26px; height: 26px; background: #EEE; border-radius: 4px; }
+
+    /* Body */
+    .studio-body { display: flex; flex: 1; overflow: hidden; min-height: 0; }
+
+    /* Left palette */
+    .studio-palette {
+      width: 60px; border-right: 1px solid #E8E8E8; background: #FAFAFA;
+      padding: 8px 6px; display: flex; flex-direction: column; gap: 8px;
+      flex-shrink: 0; overflow: hidden; transition: width 0.18s;
+    }
+    .studio-palette.s-collapsed { width: 20px; padding: 6px 2px; }
+    .studio-palette.s-collapsed .palette-item { display: none; }
+    .s-palette-toggle {
+      width: 20px; height: 20px; background: #E0E0E0; border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0; margin: 0 auto;
+      font-size: 10px; color: #888; user-select: none;
+    }
+    .s-palette-toggle:hover { background: #CCC; }
+    .palette-item {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .palette-icon { width: 42px; height: 34px; background: #E8E8E8; border-radius: 5px; }
+    .palette-label { width: 60px; height: 9px; background: #E0E0E0; border-radius: 2px; }
+
+    /* Canvas area */
+    .studio-canvas {
+      flex: 1; background: #fff; position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .app-screen {
+      background: #fff; border: 1px solid #CCC;
+      width: 92%; height: 94%; display: flex; flex-direction: column;
+      border-radius: 2px; overflow: hidden; position: relative;
+    }
+    .app-nav {
+      background: #2E2E2E; height: 38px; display: flex; align-items: center;
+      gap: 12px; padding: 0 14px; flex-shrink: 0;
+    }
+    .nav-logo { width: 20px; height: 20px; background: #555; border-radius: 4px; }
+    .nav-item { height: 9px; background: #555; border-radius: 3px; }
+    .app-body { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+    .app-title { height: 16px; width: 130px; background: #DDD; border-radius: 4px; }
+    .app-row { display: flex; gap: 10px; }
+    .app-card { flex: 1; height: 75px; background: #F4F4F4; border: 1px solid #E0E0E0; border-radius: 8px; }
+    .app-chart-row { display: flex; gap: 10px; flex: 1; }
+    .app-chart { flex: 1; background: #F4F4F4; border: 1px solid #E0E0E0; border-radius: 8px; }
+
+    /* Right panel */
+    .studio-panel {
+      width: 190px; border-left: 1px solid #E8E8E8; background: #FAFAFA;
+      display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden;
+    }
+    .panel-tabs {
+      display: flex; border-bottom: 1px solid #E8E8E8; flex-shrink: 0;
+    }
+    .panel-tab { flex: 1; font-size: 12px; color: #888; padding: 8px 0; text-align: center; }
+    .panel-tab.active { color: #333; border-bottom: 2px solid #333; }
+    .panel-tree { padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+    .tree-item { height: 16px; background: #E4E4E4; border-radius: 3px; }
+    .tree-item.indent { margin-left: 20px; width: calc(100% - 20px); }
+    .tree-item.active-item { background: #CCC; }
+
+    /* ── Alt-specific overlays ── */
+
+    /* Alt A: TrueView pane auto-appears on right of canvas */
+    .trueview-pane {
+      position: absolute; right: 0; top: 0; bottom: 0;
+      width: 44%; background: #fff; border-left: 2px solid #333;
+      display: flex; flex-direction: column;
+    }
+    .tv-header {
+      background: #1a1a1a; padding: 5px 8px;
+      display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .tv-label { font-size: 8px; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: 0.08em; }
+    .tv-badge { font-size: 7px; background: #333; color: #aaa; padding: 1px 5px; border-radius: 3px; }
+    .tv-browser { flex: 1; background: #F4F4F4; display: flex; flex-direction: column; overflow: hidden; }
+    .tv-urlbar {
+      background: #EFEFEF; border-bottom: 1px solid #DDD;
+      padding: 3px 6px; display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+    }
+    .tv-url { flex: 1; height: 7px; background: #DDD; border-radius: 10px; }
+    .tv-refresh { width: 10px; height: 10px; background: #DDD; border-radius: 50%; flex-shrink: 0; }
+    .tv-content { flex: 1; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+    .tv-nav-bar { height: 14px; background: #E0E0E0; border-radius: 2px; }
+    .tv-row { display: flex; gap: 5px; }
+    .tv-card { flex: 1; height: 28px; background: #EBEBEB; border-radius: 2px; }
+    .tv-chart-row { display: flex; gap: 5px; flex: 1; }
+    .tv-chart { flex: 1; background: #EBEBEB; border-radius: 2px; }
+
+    /* Alt A: two-window layout */
+    .two-window-layout {
+      width: 100%; max-width: 1040px;
+      display: flex; gap: 16px; align-items: stretch;
+      position: relative;
+    }
+    .studio-window {
+      flex: 1; background: #fff; border: 1px solid #CCC;
+      border-radius: 10px; overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.10);
+      display: flex; flex-direction: column;
+      aspect-ratio: 16/10;
+    }
+    .browser-window {
+      flex: 0 0 42%; background: #fff; border: 1px solid #CCC;
+      border-radius: 10px; overflow: hidden;
+      box-shadow: 4px 4px 20px rgba(0,0,0,0.18);
+      display: flex; flex-direction: column;
+      position: relative; height: 100%;
+    }
+    .browser-preview-banner {
+      background: #FFF8E1; border-bottom: 1px solid #FFE082;
+      padding: 7px 14px; display: flex; align-items: center; gap: 8px;
+      flex-shrink: 0; font-size: 13px; font-weight: 600; color: #E65100;
+    }
+    .browser-preview-banner-dot {
+      width: 8px; height: 8px; background: #FF8F00;
+      border-radius: 50%; flex-shrink: 0;
+    }
+    .browser-chrome {
+      background: #F0F0F0; border-bottom: 1px solid #D0D0D0;
+      padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+    .browser-dot { width: 13px; height: 13px; border-radius: 50%; }
+    .browser-dot.bd-r { background: #FF5F57; }
+    .browser-dot.bd-y { background: #FEBC2E; }
+    .browser-dot.bd-g { background: #28C840; }
+    .browser-urlbar {
+      flex: 1; background: #fff; border: 1px solid #D8D8D8;
+      border-radius: 20px; padding: 6px 14px; margin: 0 12px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .browser-url-text { font-size: 13px; color: #888; flex: 1; }
+    .browser-tab-bar {
+      background: #E8E8E8; border-bottom: 1px solid #D0D0D0;
+      padding: 0 14px; display: flex; align-items: flex-end; gap: 4px; flex-shrink: 0;
+    }
+    .browser-tab {
+      background: #fff; border: 1px solid #D0D0D0; border-bottom: none;
+      border-radius: 4px 4px 0 0; padding: 7px 16px;
+      font-size: 13px; color: #444; display: flex; align-items: center; gap: 7px;
+    }
+    .browser-tab-dot { width: 10px; height: 10px; background: #999; border-radius: 50%; }
+    .browser-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .browser-app-nav {
+      background: #2E2E2E; height: 52px; display: flex; align-items: center;
+      gap: 18px; padding: 0 24px; flex-shrink: 0;
+    }
+    .browser-nav-logo { width: 28px; height: 28px; background: #555; border-radius: 4px; }
+    .browser-nav-item { height: 13px; background: #555; border-radius: 3px; }
+    .browser-body { flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 20px; background: #fff; overflow: hidden; }
+    .browser-title { height: 22px; width: 180px; background: #DDD; border-radius: 4px; }
+    .browser-row { display: flex; gap: 16px; }
+    .browser-card { flex: 1; height: 110px; background: #F4F4F4; border: 1px solid #E4E4E4; border-radius: 8px; }
+    .browser-chart-row { display: flex; gap: 16px; flex: 1; }
+    .browser-chart { flex: 1; background: #F4F4F4; border: 1px solid #E4E4E4; border-radius: 8px; }
+    .tv-launched-badge {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      background: #1a1a1a; color: #fff; font-size: 8px; font-weight: 700;
+      padding: 3px 8px; border-radius: 4px; white-space: nowrap;
+      display: flex; align-items: center; gap: 4px; z-index: 10;
+    }
+    .tv-launched-badge::before { content: ''; width: 6px; height: 6px; background: #4CAF50; border-radius: 50%; flex-shrink: 0; }
+
+    /* Alt B: Debug modal */
+    .debug-modal {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: #fff; border: 1px solid #CCC; border-radius: 6px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      width: 200px; overflow: hidden;
+    }
+    .modal-header { background: #F4F4F4; border-bottom: 1px solid #E0E0E0; padding: 7px 10px; }
+    .modal-title { font-size: 10px; font-weight: 700; color: #222; }
+    .modal-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .modal-label { font-size: 8px; color: #888; margin-bottom: 2px; }
+    .modal-select {
+      border: 1px solid #CCC; border-radius: 4px; padding: 5px 8px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-select-val { font-size: 9px; font-weight: 700; color: #1a1a1a; }
+    .modal-select-arrow { font-size: 8px; color: #999; }
+    .modal-options { border: 1px solid #E0E0E0; border-radius: 4px; overflow: hidden; }
+    .modal-option { padding: 5px 8px; font-size: 9px; color: #444; border-bottom: 1px solid #F0F0F0; }
+    .modal-option:last-child { border-bottom: none; }
+    .modal-option.selected { background: #1a1a1a; color: #fff; font-weight: 700; }
+    .modal-footer { display: flex; gap: 6px; padding: 0 10px 10px; }
+    .modal-btn { flex: 1; padding: 5px; font-size: 9px; font-weight: 700; border-radius: 4px; text-align: center; }
+    .modal-btn.primary { background: #1a1a1a; color: #fff; }
+    .modal-btn.secondary { background: #F4F4F4; color: #555; border: 1px solid #DDD; }
+
+    /* Alt C: Publish dropdown */
+    .publish-dropdown {
+      position: absolute; top: 2px; left: 50%;
+      transform: translateX(-50%);
+    }
+    .pd-trigger {
+      background: #1a1a1a; color: #fff; font-size: 9px; font-weight: 700;
+      padding: 4px 12px; border-radius: 4px; display: flex; align-items: center; gap: 6px;
+      cursor: pointer;
+    }
+    .pd-arrow { font-size: 8px; opacity: 0.6; }
+    .pd-menu {
+      position: absolute; top: 100%; left: 0; margin-top: 2px;
+      background: #fff; border: 1px solid #DDD; border-radius: 6px;
+      overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.12); min-width: 160px;
+    }
+    .pd-item { padding: 7px 12px; font-size: 9px; color: #333; border-bottom: 1px solid #F4F4F4; }
+    .pd-item:last-child { border-bottom: none; }
+    .pd-item.pd-selected { background: #F4F4F4; font-weight: 700; color: #1a1a1a; }
+    .pd-item.pd-selected::before { content: '▶ '; font-size: 7px; }
+    .pd-item .pd-sub { font-size: 8px; color: #999; margin-top: 1px; }
+    .tag-boundary { background: #EDE7F6; color: #4527A0; }
+    .boundary-card.active { border-color: #7986CB !important; background: rgba(121,134,203,0.12) !important; }
+
+    /* ── Collapsible sections ── */
+    .collapsible-section { flex-shrink: 0; display: flex; flex-direction: column; }
+    .section-toggle-row {
+      background: #F5F5F5; border-bottom: 1px solid #E8E8E8;
+      padding: 4px 16px; display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; user-select: none; flex-shrink: 0;
+    }
+    .section-toggle-row:hover { background: #EEEEEE; }
+    .collapse-label { font-size: 9px; font-weight: 700; color: #BBBBBB; text-transform: uppercase; letter-spacing: 0.08em; }
+    .collapse-chevron { font-size: 9px; color: #CCCCCC; transition: transform 0.18s; display: inline-block; }
+    .collapsible-section.is-collapsed .collapse-chevron { transform: rotate(-90deg); }
+    .collapsible-section.is-collapsed .section-body { display: none; }
+    #flow-section { display: none; }
+
+    /* ── Pros / Cons right panel ── */
+    .proscons-panel {
+      display: none;
+    }
+    .proscons-panel-old {
+      flex-shrink: 0; width: 252px; border-left: 1px solid #E8E8E8;
+      background: #FAFAFA; display: flex; flex-direction: column;
+      overflow: hidden; transition: width 0.18s;
+    }
+    .proscons-panel.is-collapsed { width: 28px; }
+    .proscons-toggle {
+      background: #F5F5F5; border-bottom: 1px solid #E8E8E8;
+      padding: 4px 10px; display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; user-select: none; flex-shrink: 0; gap: 6px; min-height: 26px;
+    }
+    .proscons-toggle:hover { background: #EEEEEE; }
+    .proscons-toggle-label {
+      font-size: 9px; font-weight: 700; color: #BBBBBB; text-transform: uppercase;
+      letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; flex: 1;
+    }
+    .proscons-toggle-chevron {
+      font-size: 9px; color: #CCCCCC; transition: transform 0.18s; flex-shrink: 0;
+      transform: rotate(-90deg);
+    }
+    .proscons-panel.is-collapsed .proscons-toggle-chevron { transform: rotate(90deg); }
+    .proscons-panel.is-collapsed .proscons-toggle-label { opacity: 0; }
+    .proscons-body {
+      flex: 1; overflow-y: auto; padding: 12px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .proscons-panel.is-collapsed .proscons-body { display: none; }
+    .pc-section { display: flex; flex-direction: column; gap: 6px; }
+    .pc-heading { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .pc-pros-heading { color: #4CAF50; }
+    .pc-cons-heading { color: #E57373; }
+    .pc-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+
+    /* ── Testing Panel ── */
+    .testing-panel {
+      position: fixed; top: 12px; right: 12px; z-index: 9999;
+      background: #1a1a1a; border: 1px solid #444; border-radius: 8px;
+      padding: 12px; max-width: 280px; font-size: 11px; color: #ccc;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+      display: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .testing-panel.hidden { display: none; }
+    .testing-icon-area:hover .testing-panel {
+      display: block;
+      opacity: 1;
+    }
+    .test-header { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #888; margin-bottom: 8px; }
+    .test-section { margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 8px; }
+    .test-section:last-child { border-bottom: none; }
+    .test-label { font-size: 10px; font-weight: 700; color: #999; margin-bottom: 4px; text-transform: uppercase; }
+    .test-radio, .test-checkbox { margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .test-radio input, .test-checkbox input { cursor: pointer; }
+    .test-radio label, .test-checkbox label { cursor: pointer; flex: 1; }
+    .test-button { background: #4CAF50; color: #fff; border: none; border-radius: 4px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 6px; }
+    .test-button:hover { background: #45a049; }
+    .test-status { background: rgba(76,175,80,0.1); border: 1px solid #4CAF50; border-radius: 4px; padding: 6px; font-size: 10px; color: #4CAF50; margin-top: 8px; }
+    .test-toggle { position: fixed; bottom: 12px; right: 12px; z-index: 9998; background: #1a1a1a; border: 1px solid #444; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #4CAF50; font-size: 18px; font-weight: 700; }
+    .test-toggle:hover { background: #2a2a2a; }
+
+    /* ── Publish Dialog ── */
+    .publish-dialog-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; }
+    .publish-dialog-overlay.active { display: flex; }
+    .publish-dialog { background: #fff; border-radius: 8px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); padding: 24px; max-width: 400px; text-align: center; }
+    .publish-dialog-title { font-size: 16px; font-weight: 700; color: #1a1a1a; margin-bottom: 12px; }
+    .publish-dialog-message { font-size: 14px; color: #666; margin-bottom: 20px; line-height: 1.5; }
+    .publish-dialog-buttons { display: flex; gap: 12px; justify-content: center; }
+    .publish-dialog-btn { padding: 10px 20px; border-radius: 6px; font-size: 14px; font-weight: 700; border: none; cursor: pointer; }
+    .publish-dialog-btn.primary { background: #4CAF50; color: #fff; }
+    .publish-dialog-btn.secondary { background: #f0f0f0; color: #333; }
+  </style>
+</head>
+<body>
+
+  <div class="testing-icon-area" style="position: fixed; top: 12px; right: 12px; z-index: 9999;">
+    <div class="testing-panel" id="testing-panel">
+      <div class="test-header">🧪 Testing Controls</div>
+
+      <div class="test-section">
+        <div class="test-label">Button Label</div>
+        <div class="test-radio"><input type="radio" id="label-preview" name="button-label" value="preview" checked><label for="label-preview">Preview</label></div>
+        <div class="test-radio"><input type="radio" id="label-ui" name="button-label" value="ui-preview"><label for="label-ui">UI Preview</label></div>
+        <div class="test-radio"><input type="radio" id="label-trueview" name="button-label" value="trueview"><label for="label-trueview">TrueView</label></div>
+        <div class="test-radio"><input type="radio" id="label-run" name="button-label" value="run"><label for="label-run">Run</label></div>
+      </div>
+
+      <div class="test-section">
+        <div class="test-label">Browser Launch</div>
+        <div class="test-radio"><input type="radio" id="launch-manual" name="launch-behavior" value="manual" checked><label for="launch-manual">Manual (on click)</label></div>
+        <div class="test-radio"><input type="radio" id="launch-auto" name="launch-behavior" value="auto"><label for="launch-auto">Auto (on app open)</label></div>
+      </div>
+
+      <div class="test-section">
+        <div class="test-label">Published State</div>
+        <div class="test-radio"><input type="radio" id="state-published" name="publish-state" value="published" checked><label for="state-published">Published</label></div>
+        <div class="test-radio"><input type="radio" id="state-unpublished" name="publish-state" value="unpublished"><label for="state-unpublished">Not Published</label></div>
+      </div>
+
+      <div class="test-section" id="unpublished-section" style="display:none;">
+        <div class="test-label">Unpublished UX</div>
+        <div class="test-radio"><input type="radio" id="ux-disabled" name="unpublished-ux" value="disabled" checked><label for="ux-disabled">Disabled button + tooltip</label></div>
+        <div class="test-radio"><input type="radio" id="ux-dialog" name="unpublished-ux" value="dialog"><label for="ux-dialog">Dialog on click</label></div>
+      </div>
+
+      <div class="test-section">
+        <div class="test-label">Message Clarity</div>
+        <div class="test-checkbox"><input type="checkbox" id="show-message" checked><label for="show-message">Show server logic message</label></div>
+      </div>
+
+      <button class="test-button" onclick="resetTest()">Reset Test</button>
+      <button class="test-button" style="background: #1565C0; margin-top: 8px;" onclick="openVariants()">📐 View Button Variants</button>
+      <div class="test-status" id="test-status">Ready</div>
+    </div>
+
+    <div class="test-toggle" id="test-toggle" style="position: absolute; top: -8px; right: 0; bottom: auto;">🧪</div>
+  </div>
+
+  <div class="publish-dialog-overlay" id="publish-dialog">
+    <div class="publish-dialog">
+      <div class="publish-dialog-title">Publish First</div>
+      <div class="publish-dialog-message">You need to publish your app at least once before using TrueView.</div>
+      <div class="publish-dialog-buttons">
+        <button class="publish-dialog-btn secondary" id="publish-cancel-btn" onclick="document.getElementById('publish-dialog').classList.remove('active')">Cancel</button>
+        <button class="publish-dialog-btn primary" id="publish-now-btn" onclick="handlePublishNow()">Publish Now</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="main">
+    <div class="topbar" id="main-topbar">
+      <div class="topbar-left">
+        <div class="topbar-eyebrow">TrueView in ODC Studio</div>
+        <div class="topbar-title" id="main-title">Alternative A - TrueView launches on app open</div>
+      </div>
+      <div class="topbar-tag tag-a" id="main-tag">A</div>
+    </div>
+
+    <div class="collapsible-section" id="flow-section">
+      <div class="section-toggle-row" onclick="toggleSection('flow-section')">
+        <span class="collapse-label">Steps</span>
+        <span class="collapse-chevron">▾</span>
+      </div>
+      <div class="flow-strip section-body" id="flow-strip"></div>
+    </div>
+
+    <div style="flex:1;display:flex;overflow:hidden;">
+      <div class="canvas">
+        <div class="studio" id="studio-lofi"></div>
+      </div>
+      <div class="proscons-panel" id="proscons-section">
+        <div class="proscons-toggle" onclick="toggleSection('proscons-section')">
+          <span class="proscons-toggle-label">Pros / Cons</span>
+          <span class="proscons-toggle-chevron">▾</span>
+        </div>
+        <div class="proscons-body" id="pros-cons-bar">
+          <div class="pc-section">
+            <div class="pc-heading pc-pros-heading">Pros</div>
+            <ul id="pros-list" class="pc-list"></ul>
+          </div>
+          <div class="pc-section">
+            <div class="pc-heading pc-cons-heading">Cons</div>
+            <ul id="cons-list" class="pc-list"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const ALT_PROS_CONS = {
+      a: {
+        pros: [
+          'Always-on preview: browser is ready the moment you open the app',
+          'Fewest steps during active iteration once set up',
+          'No explicit launch step: TrueView starts automatically, no tool call or button needed',
+        ],
+        cons: [
+          'Browser always open, even when not needed',
+          'Run vs. Publish boundary may confuse users (known risk from Service Studio)',
+        ],
+      },
+      b: {
+        pros: [
+          'Explicit opt-in: TrueView only runs when the developer wants it',
+          'Two entry points: topbar button for quick access, debugger for users who want start/stop control',
+          'Debugger panel gives clear status visibility while TrueView is running',
+        ],
+        cons: [
+          'Two paths to the same feature may raise "which one do I use?" questions',
+          '"Debug" framing in the debugger entry carries connotations beyond a simple preview',
+        ],
+      },
+      c: {
+        pros: [
+          'Highest discoverability: visible to any user who looks at Publish',
+          'Clear positioning as a local alternative to full publish',
+          'No debug knowledge needed; easy entry point for agents too',
+        ],
+        cons: [
+          'Two topbar actions may feel cluttered or raise "which one do I click?" questions',
+          'No status visibility once TrueView is running',
+        ],
+      },
+      d: {
+        pros: [
+          'No separate browser window: edit and preview stay in one Studio window',
+          'Toggle makes the current mode explicit at all times',
+          'Familiar pattern: edit/preview modes exist in many design and web tools',
+        ],
+        cons: [
+          'Cannot see edit and preview at the same time — must toggle back and forth',
+          'Switching to Preview to check a change interrupts the editing flow',
+          'No browser dev tools, CSS inspector, or extensions in Preview mode — breaks inspect-and-tweak workflows that ODC devs rely on',
+        ],
+      },
+      e: {
+        pros: [
+          'Edit and preview always visible at the same time, no toggling',
+          'Changes reflect in the panel immediately without switching windows',
+          'Single Studio window: no OS window management',
+        ],
+        cons: [
+          'Canvas space is split: the editor and preview each get roughly half the screen',
+          'Preview panel is smaller than a full browser window',
+        ],
+      },
+      f: {
+        pros: [
+          'No context switch: you edit what you see, in the live app',
+          'Direct feedback loop: changes reflect without any navigation step',
+          'Selection happens in context, so layout and spacing are always real',
+        ],
+        cons: [
+          'Click to edit vs. click to interact creates ambiguity on interactive elements',
+          'Complex to implement: Studio must overlay editing affordances on a live browser',
+          'Unfamiliar pattern for current Studio users',
+        ],
+      },
+    };
+
+    const ALTS = {
+      a: {
+        title: 'Alternative A - TrueView launches on app open',
+        tag: 'A', tagClass: 'tag-a', hlClass: 'hl-a',
+        steps: [
+          { label: 'App list (ODC Studio)' }, { arrow: '→' },
+          { label: 'Opens the app' }, { arrow: '→' },
+          { branch: [
+            { label: 'TrueView not ready', sublabel: '1st time' },
+            { label: 'TrueView launches (browser)', sublabel: 'returning', hl: true },
+          ]}, { arrow: '→' },
+          { label: 'Builder makes a change' }, { arrow: '→' },
+          { label: 'Wants to see what changed' }, { arrow: '→' },
+          { label: 'Iterate app' }, { arrow: '→' },
+          { label: 'Publish app' },
+        ],
+      },
+      b: {
+        title: 'Alternative B - Triggered via debug session',
+        tag: 'B', tagClass: 'tag-b', hlClass: 'hl-b',
+        steps: [
+          { label: 'App view' }, { arrow: '→' },
+          { label: 'Opens the app' }, { arrow: '--' },
+          { label: 'Builder makes a change' }, { arrow: '→' },
+          { label: 'Wants to see what changed' }, { arrow: '→' },
+          { label: 'Start debug, pick TrueView', hl: true }, { arrow: '→' },
+          { label: 'Iterate app' }, { arrow: '→' },
+          { label: 'Publish app' },
+        ],
+      },
+      c: {
+        title: 'Alternative C - TrueView button next to Publish (no debugger)',
+        tag: 'C', tagClass: 'tag-c', hlClass: 'hl-c',
+        steps: [
+          { label: 'Open app' }, { arrow: '→' },
+          { label: 'Click TrueView button', hl: true }, { arrow: '→' },
+          { label: 'Browser opens, iterate' }, { arrow: '→' },
+          { label: 'Publish app' },
+        ],
+      },
+      d: {
+        title: 'Alternative D - Edit / Preview toggle in Studio',
+        tag: 'D', tagClass: 'tag-d', hlClass: 'hl-d',
+        steps: [
+          { label: 'Open app' }, { arrow: '→' },
+          { label: 'Make a change (Edit mode)' }, { arrow: '→' },
+          { label: 'Switch to Preview', hl: true }, { arrow: '→' },
+          { label: 'Preview in canvas' }, { arrow: '→' },
+          { label: 'Switch back, iterate' }, { arrow: '→' },
+          { label: 'Publish' },
+        ],
+      },
+      e: {
+        title: 'Alternative E - Side-by-side split in Studio',
+        tag: 'E', tagClass: 'tag-e', hlClass: 'hl-e',
+        steps: [
+          { label: 'Open app' }, { arrow: '→' },
+          { label: 'Click TrueView', hl: true }, { arrow: '→' },
+          { label: 'Split panel opens' }, { arrow: '→' },
+          { label: 'Edit and preview side by side' }, { arrow: '→' },
+          { label: 'Publish' },
+        ],
+      },
+      f: {
+        title: 'Alternative F - Edit directly in the preview',
+        tag: 'F', tagClass: 'tag-f', hlClass: 'hl-f',
+        steps: [
+          { label: 'Open app' }, { arrow: '→' },
+          { label: 'Canvas shows live app', hl: true }, { arrow: '→' },
+          { label: 'Click and edit in preview' }, { arrow: '→' },
+          { label: 'Publish' },
+        ],
+      },
+    };
+
+    function studioShell(canvasContent, publishBtn, bottomPanel) {
+      return `
+        <div class="win-chrome">
+          <div class="win-dot"></div><div class="win-dot r"></div><div class="win-dot r"></div>
+          <div class="win-bar"></div>
+        </div>
+        <div class="studio-topbar">
+          <div style="display:flex;align-items:center;gap:6px;flex:1;">
+            <div class="s-logo"></div>
+            <div class="s-brand">ODC Studio</div>
+            <div class="s-tab">ACME Orders ×</div>
+          </div>
+          <div id="tv-publish-btn-area">${publishBtn}</div>
+          <div style="flex:1;display:flex;justify-content:flex-end;">
+            <div class="s-mentor">Mentor</div>
+          </div>
+        </div>
+        <div class="studio-subbar">
+          <div class="s-breadcrumb">MainFlow › Dashboard</div>
+          <div class="s-tools">
+            <div class="s-tool"></div><div class="s-tool"></div><div class="s-tool"></div>
+          </div>
+        </div>
+        <div class="studio-body">
+          <div class="studio-palette" id="studio-palette">
+            <div class="s-palette-toggle" onclick="toggleStudioPalette()" title="Toggle sidebar">&#9664;</div>
+            ${[...Array(8)].map(() => `<div class="palette-item"><div class="palette-icon"></div><div class="palette-label"></div></div>`).join('')}
+          </div>
+          <div class="studio-canvas">${canvasContent}</div>
+          <div class="studio-panel">
+            <div class="panel-tabs">
+              <div class="panel-tab active">Elements</div>
+              <div class="panel-tab">Properties</div>
+            </div>
+            <div class="panel-tree">
+              ${[0,0,1,1,2,1,1,1,1,0,1].map((i,idx) => `<div class="tree-item${i?' indent':''}${idx===4?' active-item':''}"></div>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div id="studio-bottom-panel">${bottomPanel || ''}</div>`;
+    }
+
+    // Collapsed bar — Debugger shown as the active tab (before TrueView is open)
+    const debuggerPanelCollapsed = `
+      <div style="border-top:2px solid #D0D0D0;background:#fff;flex-shrink:0;display:flex;align-items:stretch;padding:0 12px;height:38px;border-bottom:1px solid #E8E8E8;">
+        <div onclick="expandBottomPanel()" style="display:flex;align-items:center;gap:6px;padding:0 10px;font-size:13px;color:#555;border-right:1px solid #E8E8E8;cursor:pointer;">
+          <span style="color:#2E7D32;font-size:18px;line-height:1;">✓</span> TrueChange
+        </div>
+        <div onclick="expandBottomPanel()" style="font-size:13px;font-weight:700;color:#1a1a1a;padding:0 12px;border-bottom:2px solid #1a1a1a;display:flex;align-items:center;cursor:pointer;">Debugger</div>
+        <div onclick="expandBottomPanel()" style="margin-left:auto;font-size:16px;color:#BBB;display:flex;align-items:center;cursor:pointer;padding:0 6px;">▴</div>
+      </div>`;
+
+    // Collapsed bar — no active tab (while TrueView is running, Debugger is not open)
+    const debuggerPanelIdle = `
+      <div style="border-top:2px solid #D0D0D0;background:#fff;flex-shrink:0;display:flex;align-items:stretch;padding:0 12px;height:38px;border-bottom:1px solid #E8E8E8;">
+        <div onclick="expandBottomPanel()" style="display:flex;align-items:center;gap:6px;padding:0 10px;font-size:13px;color:#555;border-right:1px solid #E8E8E8;cursor:pointer;">
+          <span style="color:#2E7D32;font-size:18px;line-height:1;">✓</span> TrueChange
+        </div>
+        <div onclick="expandBottomPanel()" style="font-size:13px;color:#888;padding:0 12px;display:flex;align-items:center;cursor:pointer;">Debugger</div>
+        <div onclick="expandBottomPanel()" style="margin-left:auto;font-size:16px;color:#BBB;display:flex;align-items:center;cursor:pointer;padding:0 6px;">▴</div>
+      </div>`;
+
+    const debuggerPanel = `
+      <div style="border-top:2px solid #D0D0D0;background:#F8F8F8;flex-shrink:0;overflow:hidden;">
+        <!-- Primary tabs: TrueChange + Debugger -->
+        <div style="display:flex;align-items:stretch;background:#fff;border-bottom:1px solid #E8E8E8;height:34px;padding:0 12px;">
+          <div style="display:flex;align-items:center;gap:6px;padding:0 10px;font-size:13px;color:#555;border-right:1px solid #E8E8E8;">
+            <span style="color:#2E7D32;font-size:18px;line-height:1;">✓</span> TrueChange
+          </div>
+          <div style="font-size:13px;font-weight:700;color:#1a1a1a;padding:0 12px;border-bottom:2px solid #1a1a1a;display:flex;align-items:center;">Debugger</div>
+          <div onclick="collapseBottomPanel()" style="margin-left:auto;font-size:16px;color:#BBB;display:flex;align-items:center;cursor:pointer;padding:0 6px;">▾</div>
+        </div>
+        <!-- Sub-tabs: Threads / Breakpoints / Users / Debug Setup -->
+        <div style="display:flex;align-items:stretch;background:#F8F8F8;border-bottom:1px solid #E8E8E8;height:30px;padding:0 12px;">
+          <div style="font-size:12px;color:#888;padding:0 12px;display:flex;align-items:center;">Threads</div>
+          <div style="font-size:12px;color:#888;padding:0 12px;display:flex;align-items:center;">Breakpoints</div>
+          <div style="font-size:12px;color:#888;padding:0 12px;display:flex;align-items:center;">Users</div>
+          <div style="font-size:12px;font-weight:700;color:#1a1a1a;padding:0 14px;border-bottom:2px solid #1a1a1a;display:flex;align-items:center;">Debug Setup</div>
+          <div style="margin-left:auto;display:flex;align-items:center;padding-right:6px;">
+            <div style="width:22px;height:22px;background:#E53935;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:900;line-height:1;">!</div>
+          </div>
+        </div>
+        <!-- Content: Users panel (left) + Debug Setup (right) -->
+        <div style="display:flex;height:128px;">
+          <div style="width:220px;flex-shrink:0;border-right:1px solid #E8E8E8;background:#fff;"></div>
+          <div style="flex:1;display:flex;align-items:center;gap:16px;padding:0 28px;background:#fff;">
+            <div style="position:relative;flex:0 0 280px;">
+              <div style="border:1px solid #CCC;border-radius:5px;background:#fff;padding:9px 14px;font-size:16px;color:#333;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+                <span>TrueView</span><span style="color:#999;font-size:11px;">▾</span>
+              </div>
+            </div>
+            <div style="background:#5E35B1;color:#fff;font-size:16px;font-weight:700;padding:9px 22px;border-radius:5px;cursor:pointer;white-space:nowrap;">Start debugging</div>
+            <div style="width:26px;height:26px;border-radius:50%;background:#1565C0;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">?</div>
+          </div>
+        </div>
+      </div>`;
+
+    // Debugger state: Preview session is running
+    const debuggerPanelRunning = `
+      <div style="border-top:2px solid #D0D0D0;background:#F0F0F0;flex-shrink:0;overflow:hidden;">
+        <!-- Primary tabs -->
+        <div style="display:flex;align-items:stretch;background:#fff;border-bottom:1px solid #E8E8E8;height:34px;padding:0 12px;">
+          <div style="display:flex;align-items:center;gap:6px;padding:0 10px;font-size:13px;color:#333;border-right:1px solid #E8E8E8;">
+            <div style="width:22px;height:22px;background:#2E7D32;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <span style="color:#fff;font-size:12px;font-weight:900;line-height:1;">✓</span>
+            </div>
+            TrueChange
+          </div>
+          <div style="font-size:13px;font-weight:700;color:#1a1a1a;padding:0 12px;border-bottom:2px solid #3F51B5;display:flex;align-items:center;">Debugger</div>
+          <div onclick="collapseBottomPanel()" style="margin-left:auto;font-size:16px;color:#BBB;display:flex;align-items:center;cursor:pointer;padding:0 6px;">▾</div>
+        </div>
+        <!-- Sub-tabs + control toolbar -->
+        <div style="display:flex;align-items:stretch;background:#F8F8F8;border-bottom:1px solid #E8E8E8;height:30px;padding:0 12px;">
+          <div style="font-size:16px;color:#888;padding:0 12px;display:flex;align-items:center;">Threads</div>
+          <div style="font-size:16px;color:#888;padding:0 12px;display:flex;align-items:center;">Breakpoints</div>
+          <div style="font-size:16px;font-weight:700;color:#1a1a1a;padding:0 14px;border-bottom:2px solid #3F51B5;display:flex;align-items:center;">Users</div>
+          <div style="width:1px;background:#E0E0E0;margin:6px 8px;"></div>
+          <div style="font-size:16px;color:#888;padding:0 10px;display:flex;align-items:center;">In Use</div>
+          <div style="font-size:16px;color:#888;padding:0 10px;display:flex;align-items:center;">Locals</div>
+          <div style="font-size:16px;color:#888;padding:0 10px;display:flex;align-items:center;">Widgets</div>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:3px;">
+            <div style="width:28px;height:28px;background:#F0F0F0;border:1px solid #D8D8D8;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+              <span style="width:11px;height:11px;background:#C62828;border-radius:2px;display:block;"></span>
+            </div>
+            <div style="width:28px;height:28px;background:#F0F0F0;border:1px solid #D8D8D8;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:#555;">⏸</div>
+            <div style="width:28px;height:28px;background:#F0F0F0;border:1px solid #D8D8D8;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:#555;">✕</div>
+            <div style="width:28px;height:28px;background:#F0F0F0;border:1px solid #D8D8D8;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:#555;">▷</div>
+            <div style="width:28px;height:28px;background:#F0F0F0;border:1px solid #D8D8D8;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:#555;">↺</div>
+            <div style="width:28px;height:28px;background:#F0F0F0;border:1px solid #D8D8D8;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:#555;">↓</div>
+            <div style="width:28px;height:28px;background:#F0F0F0;border:1px solid #D8D8D8;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:#555;">↕</div>
+            <div style="width:22px;height:22px;background:#E53935;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:900;line-height:1;margin-left:4px;">!</div>
+          </div>
+        </div>
+        <!-- Content: two empty panels -->
+        <div style="display:flex;gap:8px;padding:10px 16px;height:108px;background:#EBEBEB;">
+          <div style="flex:1;background:#DCDCDC;border-radius:6px;border:1px solid #D0D0D0;"></div>
+          <div style="flex:1;background:#DCDCDC;border-radius:6px;border:1px solid #D0D0D0;"></div>
+        </div>
+      </div>`;
+
+    function appScreen(extra) {
+      return `
+        <div class="app-screen" style="background:#fff;">
+          <div style="padding: 24px; display: flex; flex-direction: column; gap: 24px; overflow-y: auto; height: 100%;">
+            <!-- Header -->
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-size: 28px; font-weight: 700; color: #1a1a1a;">Requests</div>
+              <button style="background: #1565C0; color: #fff; border: none; border-radius: 4px; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer;">Add Request</button>
+            </div>
+
+            <!-- Stats Cards -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+              <!-- Pending -->
+              <div style="border: 1px solid #E0E0E0; border-radius: 8px; padding: 16px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-size: 24px; font-weight: 700; color: #1a1a1a;">4</div>
+                  <div style="font-size: 12px; color: #666; margin-top: 4px;">Pending</div>
+                </div>
+                <div style="width: 40px; height: 40px; background: #FFF3E0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #FF9800;">⏰</div>
+              </div>
+              <!-- Declined -->
+              <div style="border: 1px solid #E0E0E0; border-radius: 8px; padding: 16px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-size: 24px; font-weight: 700; color: #1a1a1a;">5</div>
+                  <div style="font-size: 12px; color: #666; margin-top: 4px;">Declined</div>
+                </div>
+                <div style="width: 40px; height: 40px; background: #FFEBEE; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #F44336;">✕</div>
+              </div>
+              <!-- Approved -->
+              <div style="border: 1px solid #E0E0E0; border-radius: 8px; padding: 16px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-size: 24px; font-weight: 700; color: #1a1a1a;">17</div>
+                  <div style="font-size: 12px; color: #666; margin-top: 4px;">Approved</div>
+                </div>
+                <div style="width: 40px; height: 40px; background: #E8F5E9; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #4CAF50;">✓</div>
+              </div>
+            </div>
+
+            <!-- Last Submitted Section -->
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div style="font-size: 18px; font-weight: 700; color: #1a1a1a;">Last Submitted</div>
+                <a href="#" style="color: #1565C0; text-decoration: none; font-size: 12px; font-weight: 600;">View All</a>
+              </div>
+
+              <!-- Table -->
+              <div style="border: 1px solid #E0E0E0; border-radius: 4px; overflow: hidden;">
+                <!-- Header Row -->
+                <div style="display: grid; grid-template-columns: 80px 1fr 120px 80px 100px; gap: 16px; padding: 12px 16px; background: #F5F5F5; border-bottom: 1px solid #E0E0E0; font-size: 11px; font-weight: 700; color: #666;">
+                  <div>Request Name</div>
+                  <div>Description</div>
+                  <div>Assigned To</div>
+                  <div>Priority</div>
+                  <div>Created On</div>
+                </div>
+
+                <!-- Data Row 1 - With assigned user and priority -->
+                <div style="display: grid; grid-template-columns: 80px 1fr 120px 80px 100px; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                  <div style="color: #1565C0; font-size: 12px; font-weight: 600;">ID 65</div>
+                  <div style="font-size: 11px; color: #666;">I noticed some erratic behavior from my screen.</div>
+                  <div style="display: flex; flex-direction: column; gap: 6px; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 6px; border: 1px dashed #DDD; padding: 6px 8px; border-radius: 4px; width: 100%;">
+                      <div style="width: 24px; height: 24px; background: #999; border-radius: 50%; flex-shrink: 0;"></div>
+                      <div style="font-size: 11px; color: #1a1a1a; font-weight: 500;">Andrea</div>
+                    </div>
+                    <div style="font-size: 10px; color: #1565C0; font-weight: 600; cursor: pointer;">Assign</div>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 4px; align-items: center; font-size: 9px;">
+                    <div style="background: #1565C0; color: #fff; padding: 3px 6px; border-radius: 2px; font-weight: 600; width: 100%; text-align: center;">High</div>
+                    <div style="background: #FFB74D; color: #fff; padding: 3px 6px; border-radius: 2px; font-weight: 600; width: 100%; text-align: center;">Medium</div>
+                    <div style="background: #81C784; color: #fff; padding: 3px 6px; border-radius: 2px; font-weight: 600; width: 100%; text-align: center;">Low</div>
+                  </div>
+                  <div style="font-size: 11px; color: #666;">22 Jun 2018</div>
+                </div>
+
+                <!-- Data Row 2 - With assigned user and priority (faded) -->
+                <div style="display: grid; grid-template-columns: 80px 1fr 120px 80px 100px; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #F0F0F0; align-items: center; opacity: 0.5;">
+                  <div style="color: #999; font-size: 12px; font-weight: 600;">ID 65</div>
+                  <div style="font-size: 11px; color: #999;">I noticed some erratic behavior from my screen.</div>
+                  <div style="display: flex; flex-direction: column; gap: 6px; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 6px; border: 1px dashed #DDD; padding: 6px 8px; border-radius: 4px; width: 100%;">
+                      <div style="width: 24px; height: 24px; background: #999; border-radius: 50%; flex-shrink: 0;"></div>
+                      <div style="font-size: 11px; color: #999; font-weight: 500;">Andrea</div>
+                    </div>
+                    <div style="font-size: 10px; color: #999; font-weight: 600; cursor: pointer;">Assign</div>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 4px; align-items: center; font-size: 9px;">
+                    <div style="background: #90CAF9; color: #fff; padding: 3px 6px; border-radius: 2px; font-weight: 600; width: 100%; text-align: center;">High</div>
+                    <div style="background: #FFD9A3; color: #fff; padding: 3px 6px; border-radius: 2px; font-weight: 600; width: 100%; text-align: center;">Medium</div>
+                    <div style="background: #B8E6B8; color: #fff; padding: 3px 6px; border-radius: 2px; font-weight: 600; width: 100%; text-align: center;">Low</div>
+                  </div>
+                  <div style="font-size: 11px; color: #999;">22 Jun 2018</div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 80px 1fr 120px 80px 100px; gap: 16px; padding: 12px 16px; align-items: center; opacity: 0.3;">
+                  <div style="color: #ccc; font-size: 12px; font-weight: 600;">ID 65</div>
+                  <div style="font-size: 11px; color: #ccc;">I noticed some erratic behavior from my screen.</div>
+                  <div style="font-size: 11px; color: #ccc;"></div>
+                  <div style="font-size: 11px; color: #ccc;"></div>
+                  <div style="font-size: 11px; color: #ccc;">22 Jun 2018</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          ${extra || ''}
+        </div>`;
+    }
+
+    const browserWindow = `
+      <div class="browser-window">
+        <div class="browser-chrome">
+          <div class="browser-dot bd-r" onmousedown="event.stopPropagation()" onclick="closeTrueViewWindow()" title="Close TrueView" style="cursor:pointer;"></div>
+          <div class="browser-dot bd-y"></div>
+          <div class="browser-dot bd-g"></div>
+          <div class="browser-urlbar">
+            <div class="browser-url-text">localhost:8080/AcmeOrders/Dashboard</div>
+          </div>
+        </div>
+        <div class="browser-tab-bar">
+          <div class="browser-tab">
+            <div class="browser-tab-dot"></div>
+            ACME Orders · Preview
+          </div>
+        </div>
+        <div class="browser-content" style="display: flex; flex-direction: column; padding: 0; overflow-y: auto;">
+          <div class="browser-preview-banner">
+            <div class="browser-preview-banner-dot"></div>
+            UI preview only: backend logic and data reflect the last published version.
+          </div>
+          <div style="padding: 20px; display: flex; flex-direction: column; gap: 20px; flex: 1; overflow-y: auto;">
+            <!-- Header -->
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-size: 20px; font-weight: 700; color: #1a1a1a;">Requests</div>
+              <button style="background: #1565C0; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;">Add Request</button>
+            </div>
+
+            <!-- Stats Cards -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+              <div style="border: 1px solid #E0E0E0; border-radius: 6px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <div><div style="font-size: 18px; font-weight: 700; color: #1a1a1a;">4</div><div style="font-size: 11px; color: #666; margin-top: 2px;">Pending</div></div>
+                <div style="width: 32px; height: 32px; background: #FFF3E0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #FF9800;">⏰</div>
+              </div>
+              <div style="border: 1px solid #E0E0E0; border-radius: 6px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <div><div style="font-size: 18px; font-weight: 700; color: #1a1a1a;">5</div><div style="font-size: 11px; color: #666; margin-top: 2px;">Declined</div></div>
+                <div style="width: 32px; height: 32px; background: #FFEBEE; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #F44336;">✕</div>
+              </div>
+              <div style="border: 1px solid #E0E0E0; border-radius: 6px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <div><div style="font-size: 18px; font-weight: 700; color: #1a1a1a;">17</div><div style="font-size: 11px; color: #666; margin-top: 2px;">Approved</div></div>
+                <div style="width: 32px; height: 32px; background: #E8F5E9; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #4CAF50;">✓</div>
+              </div>
+            </div>
+
+            <!-- Last Submitted Table -->
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div style="font-size: 14px; font-weight: 700; color: #1a1a1a;">Last Submitted</div>
+                <a href="#" style="color: #1565C0; text-decoration: none; font-size: 11px; font-weight: 600;">View All</a>
+              </div>
+
+              <div style="border: 1px solid #E0E0E0; border-radius: 4px; overflow: hidden; font-size: 11px;">
+                <!-- Header -->
+                <div style="display: grid; grid-template-columns: 60px 1fr 80px 60px 80px; gap: 12px; padding: 8px 12px; background: #F5F5F5; border-bottom: 1px solid #E0E0E0; font-weight: 700; color: #666;">
+                  <div>Request</div><div>Description</div><div>Assigned</div><div>Priority</div><div>Date</div>
+                </div>
+
+                <!-- Row 1 -->
+                <div style="display: grid; grid-template-columns: 60px 1fr 80px 60px 80px; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                  <div style="color: #1565C0; font-weight: 600;">ID 65</div>
+                  <div style="color: #666;">Erratic behavior from screen</div>
+                  <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 18px; height: 18px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Andrea</div></div>
+                  <div style="background: #1565C0; color: #fff; padding: 2px 4px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">High</div>
+                  <div style="color: #999; font-size: 10px;">22 Jun</div>
+                </div>
+
+                <!-- Row 2 -->
+                <div style="display: grid; grid-template-columns: 60px 1fr 80px 60px 80px; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                  <div style="color: #1565C0; font-weight: 600;">ID 66</div>
+                  <div style="color: #666;">Login page not responding</div>
+                  <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 18px; height: 18px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Alex</div></div>
+                  <div style="background: #1565C0; color: #fff; padding: 2px 4px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">High</div>
+                  <div style="color: #999; font-size: 10px;">21 Jun</div>
+                </div>
+
+                <!-- Row 3 -->
+                <div style="display: grid; grid-template-columns: 60px 1fr 80px 60px 80px; gap: 12px; padding: 8px 12px; align-items: center;">
+                  <div style="color: #1565C0; font-weight: 600;">ID 67</div>
+                  <div style="color: #666;">Typo in dashboard header</div>
+                  <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 18px; height: 18px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Sam</div></div>
+                  <div style="background: #FFB74D; color: #fff; padding: 2px 4px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">Med</div>
+                  <div style="color: #999; font-size: 10px;">20 Jun</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    const debugModal = `
+      <div class="debug-modal">
+        <div class="modal-header"><div class="modal-title">Start debug session</div></div>
+        <div class="modal-body">
+          <div class="modal-label">Target</div>
+          <div class="modal-select">
+            <div class="modal-select-val">TrueView</div>
+            <div class="modal-select-arrow">▾</div>
+          </div>
+          <div class="modal-label">Available targets</div>
+          <div class="modal-options">
+            <div class="modal-option">Chrome (local)</div>
+            <div class="modal-option selected">TrueView</div>
+            <div class="modal-option">Mobile device</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div class="modal-btn secondary">Cancel</div>
+          <div class="modal-btn primary">Start</div>
+        </div>
+      </div>`;
+
+    const publishDropdown = `
+      <div class="publish-dropdown">
+        <div class="pd-trigger">1 Publish <span class="pd-arrow">▾</span></div>
+        <div class="pd-menu">
+          <div class="pd-item">
+            Publish to staging
+            <div class="pd-sub">Deploy current revision</div>
+          </div>
+          <div class="pd-item pd-selected">
+            Open TrueView
+            <div class="pd-sub">Run locally, no deploy needed</div>
+          </div>
+          <div class="pd-item">
+            Publish history
+          </div>
+        </div>
+      </div>`;
+
+    // App list lo-fi
+    function appListShell() {
+      const apps = [
+        {i:'AC',sel:false},{i:'AI',sel:false},{i:'An',sel:false},{i:'Ap',sel:true},
+        {i:'Aq',sel:false},{i:'Ba',sel:false},{i:'BC',sel:false},{i:'BC',sel:false},
+        {i:'BC',sel:false},{i:'BC',sel:false},{i:'Be',sel:false},{i:'BD',sel:false},
+        {i:'BD',sel:false},{i:'Bo',sel:false},{i:'Ca',sel:false},{i:'Ca',sel:false},
+        {i:'Cg',sel:false},{i:'Ct',sel:false},
+      ];
+      const grid = apps.map(({i,sel}) => `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;padding:7px;border-radius:10px;background:${sel?'#EEF6FF':'transparent'};" ${sel?'onclick="goToStep(1)" title="Open in Studio"':''}>
+          <div style="width:60px;height:60px;background:${sel?'#DBEAFE':'#E8E8E8'};border-radius:12px;border:${sel?'2px solid #90CAF9':'1.5px solid #D0D0D0'};display:flex;align-items:center;justify-content:center;">
+            <span style="font-size:14px;font-weight:700;color:${sel?'#1565C0':'#888'};">${i}</span>
+          </div>
+          <div style="width:54px;height:9px;background:${sel?'#BFDBFE':'#D8D8D8'};border-radius:3px;"></div>
+          <div style="width:40px;height:7px;background:#EBEBEB;border-radius:3px;"></div>
+        </div>`).join('');
+      return `
+        <div class="win-chrome">
+          <div class="win-dot"></div><div class="win-dot r"></div><div class="win-dot r"></div>
+          <div class="win-bar"></div>
+        </div>
+        <div class="studio-topbar">
+          <div class="s-logo"></div>
+          <div class="s-brand">ODC Studio</div>
+          <div class="s-spacer"></div>
+          <div style="font-size:16px;color:#555;border:1px solid #DDD;border-radius:5px;padding:5px 14px;">Install from Forge</div>
+          <div class="s-publish">+ Create</div>
+        </div>
+        <div style="flex:1;display:flex;overflow:hidden;">
+          <div style="flex:1;padding:28px;overflow:auto;">
+            <div style="font-size:20px;font-weight:700;color:#1a1a1a;margin-bottom:20px;">Apps</div>
+            <div style="display:flex;gap:10px;margin-bottom:24px;align-items:center;">
+              <div style="flex:1;height:38px;background:#F4F4F4;border:1px solid #E0E0E0;border-radius:6px;"></div>
+              <div style="width:96px;height:38px;background:#F4F4F4;border:1px solid #E0E0E0;border-radius:6px;"></div>
+              <div style="width:80px;height:38px;background:#F4F4F4;border:1px solid #E0E0E0;border-radius:6px;"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,90px);gap:5px;">${grid}</div>
+          </div>
+          <div style="width:200px;border-left:1px solid #E8E8E8;padding:24px 20px;display:flex;flex-direction:column;gap:14px;background:#FAFAFA;">
+            <div style="width:72px;height:72px;background:#DBEAFE;border-radius:14px;margin:0 auto 4px;border:1.5px solid #90CAF9;"></div>
+            <div style="height:13px;background:#DDD;border-radius:3px;width:75%;margin:0 auto;"></div>
+            <div style="height:10px;background:#EEE;border-radius:3px;width:90%;margin:0 auto;"></div>
+            <div style="height:38px;background:#E8E8E8;border-radius:6px;border:1px solid #DDD;margin-top:4px;"></div>
+            <div style="height:38px;background:#E8E8E8;border-radius:6px;border:1px solid #DDD;"></div>
+            <div style="height:38px;background:#1565C0;border-radius:6px;"></div>
+          </div>
+        </div>`;
+    }
+
+    // App screen with one card selected and being edited
+    // Shared app body content (identical in Studio and browser)
+    const CARD_A = `<div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;height:100%;">
+      <div style="height:8px;width:55%;background:#BDBDBD;border-radius:2px;"></div>
+      <div style="height:14px;width:85%;background:#9E9E9E;border-radius:2px;margin-top:2px;"></div>
+    </div>`;
+    const CARD_B = `<div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;height:100%;">
+      <div style="height:8px;width:55%;background:#D8D8D8;border-radius:2px;"></div>
+      <div style="height:14px;width:70%;background:#C4C4C4;border-radius:2px;margin-top:2px;"></div>
+    </div>`;
+    const CHART = `<div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+      <div style="height:8px;width:40%;background:#E0E0E0;border-radius:2px;"></div>
+      <div style="flex:1;background:#EBEBEB;border-radius:2px;min-height:30px;"></div>
+    </div>`;
+    const APP_NAV = `
+      <div class="nav-logo"></div>
+      <div class="nav-item" style="width:50px"></div>
+      <div class="nav-item" style="width:38px"></div>
+      <div class="nav-item" style="width:42px"></div>
+      <div class="nav-item" style="width:46px"></div>`;
+
+    function appScreenEditing() {
+      const h = `<div style="position:absolute;width:6px;height:6px;background:#1565C0;border:1px solid #fff;border-radius:1px;z-index:2;"></div>`;
+      return `
+        <div class="app-screen" style="overflow:visible;">
+          <div class="app-nav">${APP_NAV}</div>
+          <div class="app-body" style="overflow:visible;">
+            <div class="app-title"></div>
+            <div class="app-row" style="overflow:visible;">
+              <div class="app-card" style="border:1.5px solid #1565C0;position:relative;overflow:visible;">
+                <div style="position:absolute;top:-4px;left:-4px;">${h}</div>
+                <div style="position:absolute;top:-4px;right:-4px;">${h}</div>
+                <div style="position:absolute;bottom:-4px;left:-4px;">${h}</div>
+                <div style="position:absolute;bottom:-4px;right:-4px;">${h}</div>
+                <div style="position:absolute;background:#1565C0;color:#fff;font-size:7px;font-weight:700;padding:1px 5px;border-radius:2px;bottom:calc(100% + 6px);left:0;white-space:nowrap;">Card widget</div>
+                ${CARD_A}
+              </div>
+              <div class="app-card">${CARD_B}</div>
+              <div class="app-card">${CARD_B}</div>
+            </div>
+            <div class="app-chart-row">
+              <div class="app-chart">${CHART}</div>
+              <div class="app-chart">${CHART}</div>
+              <div class="app-chart">${CHART}</div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // Browser showing rebuild complete and matching change reflected
+    const browserWindowUpdated = `
+      <div class="browser-window">
+        <div class="browser-chrome">
+          <div class="browser-dot bd-r" onmousedown="event.stopPropagation()" onclick="closeTrueViewWindow()" title="Close TrueView" style="cursor:pointer;"></div>
+          <div class="browser-dot bd-y"></div>
+          <div class="browser-dot bd-g"></div>
+          <div class="browser-urlbar" style="gap:5px;">
+            <div class="browser-url-text">localhost:8080/AcmeOrders/Dashboard</div>
+            <div style="font-size:7px;color:#4CAF50;font-weight:700;white-space:nowrap;flex-shrink:0;">✓ rebuilt ~3s</div>
+          </div>
+        </div>
+        <div class="browser-tab-bar">
+          <div class="browser-tab">
+            <div class="browser-tab-dot"></div>
+            ACME Orders · Preview
+          </div>
+        </div>
+        <div class="browser-content">
+          <div class="browser-preview-banner">
+            <div class="browser-preview-banner-dot"></div>
+            UI preview only: backend logic and data reflect the last published version.
+          </div>
+          <div class="browser-app-nav">
+            <div class="browser-nav-logo"></div>
+            <div class="browser-nav-item" style="width:44px"></div>
+            <div class="browser-nav-item" style="width:32px"></div>
+            <div class="browser-nav-item" style="width:36px"></div>
+            <div class="browser-nav-item" style="width:40px"></div>
+          </div>
+          <div class="browser-body">
+            <div class="browser-title"></div>
+            <div class="browser-row">
+              <div class="browser-card">${CARD_A}</div>
+              <div class="browser-card">${CARD_B}</div>
+              <div class="browser-card">${CARD_B}</div>
+            </div>
+            <div class="browser-chart-row">
+              <div class="browser-chart">${CHART}</div>
+              <div class="browser-chart">${CHART}</div>
+              <div class="browser-chart">${CHART}</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    // Phosphor Eye icon (inlined SVG, regular weight)
+    const phEye = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 256 256" fill="currentColor" style="flex-shrink:0;display:block;"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.52,133.52,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,112Z"/></svg>`;
+
+    const tvBtnAActive = `<div style="display:flex;gap:4px;align-items:center;"><div class="s-publish"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;background:rgba(255,255,255,0.3);border-radius:3px;font-size:12px;font-weight:900;">1</span>Publish</div><div onclick="toggleBrowserPreview()" title="Click to open Preview" style="background:#f5f5f5;color:#666666;border:1px solid #999999;font-size:14px;font-weight:700;border-radius:6px;padding:0 16px;cursor:pointer;display:flex;align-items:center;gap:6px;line-height:1;height:28px;">${phEye} <span class="preview-btn-label">Preview</span></div></div>`;
+    // Clickable variant used in Flow view — clicking opens the browser window
+    const tvBtnFlowClickable = `<div style="display:flex;gap:4px;align-items:center;"><div class="s-publish"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;background:rgba(255,255,255,0.3);border-radius:3px;font-size:12px;font-weight:900;">1</span>Publish</div><div onclick="toggleBrowserPreview()" title="Click to open Preview" style="background:#f5f5f5;color:#666666;border:1px solid #999999;font-size:14px;font-weight:700;border-radius:6px;padding:0 16px;cursor:pointer;display:flex;align-items:center;gap:6px;line-height:1;height:28px;">${phEye} <span class="preview-btn-label">Preview</span></div></div>`;
+
+    // Active state: window is open
+    const tvBtnFlowActive = `<div style="display:flex;gap:4px;align-items:center;"><div class="s-publish"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;background:rgba(255,255,255,0.3);border-radius:3px;font-size:12px;font-weight:900;">1</span>Publish</div><div onclick="toggleBrowserPreview()" title="Click to close Preview" style="background:#6A1B9A;color:#fff;border:1px solid #6A1B9A;font-size:14px;font-weight:700;border-radius:6px;padding:0 16px;cursor:pointer;display:flex;align-items:center;gap:6px;line-height:1;height:28px;"><span style="width:6px;height:6px;background:#CE93D8;border-radius:50%;display:inline-block;flex-shrink:0;"></span>${phEye} <span class="preview-btn-label">Preview</span></div></div>`;
+
+    // Reopen state: window was closed by the user
+    const tvBtnFlowReopen = `<div style="display:flex;gap:4px;align-items:center;"><div class="s-publish"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;background:rgba(255,255,255,0.3);border-radius:3px;font-size:12px;font-weight:900;">1</span>Publish</div><div onclick="toggleBrowserPreview()" title="Click to reopen Preview" style="background:#f5f5f5;color:#666666;border:1px solid #999999;font-size:14px;font-weight:700;border-radius:6px;padding:0 16px;cursor:pointer;display:flex;align-items:center;gap:6px;line-height:1;height:28px;">${phEye} <span class="preview-btn-label">Preview</span></div></div>`;
+
+    // Alt A scenes: 0=app list, 1=editor only, 2=first-time (TrueView disabled), 3=editor+browser, 4=change reflected, 5=publish
+    const ALT_A_SCENES = [
+      () => `<div class="studio-single">${appListShell()}</div>`,
+      () => `<div class="studio-single">${studioShell(appScreen(), tvBtnAActive)}</div>`,
+      () => `<div class="studio-single">${studioShell(appScreen(), `
+        <div style="display:flex;gap:6px;align-items:center;">
+          <div class="s-publish">1 Publish</div>
+          <div style="position:relative;">
+            <div style="background:#F0F0F0;color:#AAAAAA;font-size:20px;font-weight:700;border-radius:6px;padding:11px 26px;border:1px solid #E0E0E0;cursor:not-allowed;user-select:none;">TrueView</div>
+            <div style="position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;font-size:13px;padding:10px 14px;border-radius:6px;white-space:nowrap;z-index:100;line-height:1.6;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,0.2);">
+              <div style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);width:0;height:0;border:6px solid transparent;border-bottom-color:#1a1a1a;"></div>
+              No local build yet.<br>Publish once to enable TrueView.
+            </div>
+          </div>
+        </div>`, debuggerPanelPublishFirst)}</div>`,
+      () => `<div class="two-window-layout">
+               <div class="studio-window">${studioShell(appScreen(), tvBtnAActive)}</div>
+               ${browserWindow}
+             </div>`,
+      () => `<div class="two-window-layout">
+               <div class="studio-window">${studioShell(appScreenEditing(), tvBtnAActive, debuggerPanelActive)}</div>
+               ${browserWindowUpdated}
+             </div>`,
+      () => `<div class="two-window-layout">
+               <div class="studio-window">${studioShell(appScreenEditing(), `
+                 <div style="display:flex;gap:4px;align-items:center;">
+                   <div style="position:relative;">
+                     <div style="background:#0D47A1;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:4px;display:flex;align-items:center;gap:6px;">
+                       1 Publish <span style="opacity:0.7;">&#9662;</span>
+                     </div>
+                     <div style="position:absolute;top:-4px;right:-8px;font-size:16px;line-height:1;pointer-events:none;">&#128433;</div>
+                   </div>
+                   <div style="background:#f5f5f5;color:#666666;border:1px solid #999999;font-size:20px;font-weight:700;border-radius:6px;padding:11px 26px;">TrueView</div>
+                 </div>`)}</div>
+               ${browserWindowUpdated}
+             </div>`,
+    ];
+
+    // Steps (non-arrow): 0=App list, 1=Opens app, 2=TrueView not ready (1st time), 3=TrueView launches (returning), 4=Builder makes change, 5=Wants to see, 6=Iterate, 7=Publish
+    const ALT_A_STEP_SCENE = [0, 1, 2, 3, 4, 4, 4, 5];
+
+    let currentAltAScene = 0;
+
+    const LOFI = {
+      b: `<div class="studio-single">${studioShell(appScreen(), tvBtnAActive, debuggerPanel)}</div>`,
+      c: `<div class="studio-single">${studioShell(appScreen(), `
+        <div style="position:relative;">
+          <div class="pd-trigger" style="font-size:10px;padding:3px 10px;">1 Publish <span class="pd-arrow">▾</span></div>
+          <div class="pd-menu">
+            <div class="pd-item">Publish to staging<div class="pd-sub">Deploy current revision</div></div>
+            <div class="pd-item pd-selected">Open TrueView<div class="pd-sub">Run locally, no deploy needed</div></div>
+            <div class="pd-item">Publish history</div>
+          </div>
+        </div>`)}</div>`,
+    };
+
+    // Debugger panel showing active TrueView session
+    const debuggerPanelActive = `
+      <div style="border-top:1px solid #D0D0D0; background:#F8F8F8; flex-shrink:0; height:140px; overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:0;border-bottom:1px solid #E0E0E0;padding:0 10px;">
+          <div style="font-size:9px;color:#888;padding:5px 8px;border-right:1px solid #E0E0E0;">⚠ 1 Warning</div>
+          <div style="font-size:9px;font-weight:700;color:#1a1a1a;padding:5px 8px;border-bottom:2px solid #1a1a1a;">Debugger</div>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:5px;padding:5px;">
+            <div style="width:7px;height:7px;background:#4CAF50;border-radius:50%;"></div>
+            <div style="font-size:8px;color:#4CAF50;font-weight:700;">TrueView connected</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0;border-bottom:1px solid #E8E8E8;padding:0 10px;">
+          <div style="font-size:9px;color:#888;padding:4px 8px;">Threads</div>
+          <div style="font-size:9px;color:#888;padding:4px 8px;">Breakpoints</div>
+          <div style="font-size:9px;color:#888;padding:4px 8px;">Users</div>
+          <div style="font-size:9px;font-weight:700;color:#1a1a1a;padding:4px 8px;border-bottom:2px solid #1a1a1a;">Debug Setup</div>
+        </div>
+        <div style="padding:10px 16px;display:flex;align-items:center;gap:10px;">
+          <div style="border:1px solid #A5D6A7;border-radius:4px;background:#E8F5E9;padding:4px 8px;font-size:9px;color:#2E7D32;font-weight:700;display:flex;align-items:center;gap:5px;">
+            <div style="width:6px;height:6px;background:#4CAF50;border-radius:50%;"></div>
+            TrueView
+          </div>
+          <div style="background:#CCC;color:#fff;font-size:9px;font-weight:700;padding:5px 12px;border-radius:4px;">Stop debugging</div>
+          <div style="font-size:9px;color:#888;">Rebuild triggered automatically on change</div>
+        </div>
+      </div>`;
+
+    // Debugger panel shown before first publish (disabled state)
+    const debuggerPanelPublishFirst = `
+      <div style="border-top:1px solid #D0D0D0; background:#F8F8F8; flex-shrink:0; height:140px; overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:0;border-bottom:1px solid #E0E0E0;padding:0 10px;">
+          <div style="font-size:9px;font-weight:700;color:#1a1a1a;padding:5px 8px;border-bottom:2px solid #1a1a1a;">Debugger</div>
+          <div style="margin-left:auto;font-size:9px;color:#BBB;padding:5px;">▾</div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;height:calc(100% - 29px);flex-direction:column;gap:6px;">
+          <div style="font-size:9px;color:#AAAAAA;">Publish your app to start debugging.</div>
+        </div>
+      </div>`;
+
+    // Alt B scenes
+    const ALT_B_SCENES = [
+      // 0: App list
+      () => `<div class="studio-single">${appListShell()}</div>`,
+      // 1: Opens the app in Studio — TrueView button is clickable in Flow view
+      () => `<div class="studio-single">${studioShell(appScreen(), tvBtnFlowClickable, debuggerPanelCollapsed)}</div>`,
+      // 1: Builder makes a change
+      () => `<div class="studio-single">${studioShell(appScreenEditing(), tvBtnAActive, debuggerPanelCollapsed)}</div>`,
+      // 2: Start debug, pick TrueView
+      () => `<div class="studio-single">${studioShell(appScreen(), tvBtnAActive, debuggerPanel)}</div>`,
+      // 3: Browser opens - TrueView connected (draggable browser window)
+      () => floatingBrowserScene(studioShell(appScreen(), tvBtnFlowActive, debuggerPanelIdle), browserWindow),
+      // 4: Iterate - change reflected in browser (draggable browser window)
+      () => floatingBrowserScene(studioShell(appScreenEditing(), tvBtnFlowActive, debuggerPanelIdle), browserWindowUpdated),
+
+      // 5: Publish
+      () => `<div class="studio-single">${studioShell(appScreenEditing(), `
+               <div style="display:flex;gap:4px;align-items:center;position:relative;">
+                 <div style="background:#1565C0;color:#fff;font-size:20px;font-weight:700;padding:11px 26px;border-radius:6px;display:flex;align-items:center;gap:8px;">
+                   1 Publish <span style="opacity:0.7;">▾</span>
+                 </div>
+                 <div style="background:#f5f5f5;color:#666666;border:1px solid #999999;font-size:20px;font-weight:700;border-radius:6px;padding:11px 26px;">TrueView</div>
+                 <div style="position:absolute;top:-4px;left:-10px;font-size:16px;line-height:1;pointer-events:none;">&#128433;</div>
+               </div>`, debuggerPanelCollapsed)}</div>`,
+    ];
+
+    // Steps for Alt B: 0=App list, 1=Opens app, 2=Builder makes change, 3=Wants to see, 4=Start debug pick TrueView, 5=Iterate, 6=Publish
+    const ALT_B_STEP_SCENE = [0, 1, 2, 2, 3, 4, 5, 6];
+
+    // Alt C: TrueView button next to Publish
+    const publishBtnC = `
+      <div style="display:flex;gap:4px;align-items:center;">
+        <div class="s-publish">1 Publish</div>
+        <div style="background:#f5f5f5;color:#666666;border:1px solid #999999;font-size:20px;font-weight:700;border-radius:6px;padding:11px 26px;">Open TrueView</div>
+      </div>`;
+
+    const publishBtnCActive = `
+      <div style="display:flex;gap:4px;align-items:center;position:relative;">
+        <div class="s-publish">1 Publish</div>
+        <div style="background:#6A1B9A;color:#fff;border:1px solid #6A1B9A;font-size:20px;font-weight:700;border-radius:6px;padding:11px 26px;">Open TrueView</div>
+        <div style="position:absolute;top:-6px;right:-10px;font-size:15px;line-height:1;pointer-events:none;">🖱</div>
+      </div>`;
+
+    const ALT_C_SCENES = [
+      () => `<div class="studio-single">${studioShell(appScreen(), publishBtnC)}</div>`,
+      () => `<div class="studio-single">${studioShell(appScreenEditing(), publishBtnC)}</div>`,
+      () => `<div class="studio-single">${studioShell(appScreenEditing(), publishBtnCActive)}</div>`,
+      () => `<div class="two-window-layout">
+               <div class="studio-window">${studioShell(appScreen(), publishBtnC)}</div>
+               ${browserWindow}
+             </div>`,
+      () => `<div class="two-window-layout">
+               <div class="studio-window">${studioShell(appScreenEditing(), publishBtnC)}</div>
+               ${browserWindowUpdated}
+             </div>`,
+      () => `<div class="studio-single">${studioShell(appScreenEditing(), `
+               <div style="display:flex;gap:4px;align-items:center;position:relative;">
+                 <div style="background:#1565C0;color:#fff;font-size:20px;font-weight:700;padding:11px 26px;border-radius:6px;display:flex;align-items:center;gap:8px;">1 Publish <span style="opacity:0.7;">▾</span></div>
+                 <div style="background:#f5f5f5;color:#666666;border:1px solid #999999;font-size:20px;font-weight:700;border-radius:6px;padding:11px 26px;">Open TrueView</div>
+                 <div style="position:absolute;top:-6px;left:-10px;font-size:15px;line-height:1;pointer-events:none;">🖱</div>
+               </div>`)}</div>`,
+    ];
+
+    // Steps: 0=Open app, 1=Click TrueView button, 2=Browser opens+iterate, 3=Publish
+    const ALT_C_STEP_SCENE = [0, 2, 4, 5];
+
+    let _sceneCtx = null;
+
+    function renderScene(scenes, stepScene, stepIdx) {
+      _sceneCtx = { scenes, stepScene };
+      const sceneIdx = stepScene[stepIdx] ?? 0;
+      document.getElementById('studio-lofi').innerHTML = scenes[sceneIdx]();
+      document.querySelectorAll('.flow-node-clickable').forEach((n, i) => {
+        n.classList.toggle('flow-node-active', i === stepIdx);
+      });
+      // Apply test state after scene is rendered
+      setTimeout(() => {
+        var publishState = document.querySelector('input[name="publish-state"]:checked');
+        if (publishState) {
+          if (publishState.value === 'unpublished') {
+            applyUnpublishedState();
+          } else {
+            applyPublishedState();
+          }
+        }
+        updateButtonLabel();
+      }, 10);
+    }
+
+    function goToStep(stepIdx) {
+      if (_sceneCtx) renderScene(_sceneCtx.scenes, _sceneCtx.stepScene, stepIdx);
+      setTimeout(function() {
+        var container = document.getElementById('studio-bottom-panel');
+        if (!container) return;
+        if (document.getElementById('tv-browser-win')) {
+          container.innerHTML = debuggerPanelRunning;
+        }
+      }, 0);
+    }
+
+    function selectAllAlternatives() {
+      document.querySelectorAll('.flow-entry').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.boundary-card').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.naming-card').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.alt-card').forEach(c => c.classList.remove('active'));
+      const altsCard = document.getElementById('alts-card');
+      if (altsCard) altsCard.classList.add('active');
+      document.getElementById('main-topbar').style.display = 'none';
+      document.getElementById('flow-section').style.display = 'none';
+      document.getElementById('proscons-section').style.display = 'none';
+      document.querySelector('.main').classList.remove('flow-mode');
+
+      const altColors = { a:'#64B5F6', b:'#81C784', c:'#FFB74D', d:'#4DD0E1', e:'#F48FB1', f:'#AED581' };
+      const altKeys = ['a','b','c','d','e','f'];
+      var cards = altKeys.map(function(k) {
+        var alt = ALTS[k];
+        var pc = ALT_PROS_CONS[k];
+        var color = altColors[k];
+        var pros = pc.pros.slice(0,2).map(function(t) {
+          return '<li style="font-size:11px;color:#555;line-height:1.4;display:flex;gap:5px;align-items:baseline;"><span style="color:#81C784;flex-shrink:0;font-size:10px;">+</span><span>' + t + '</span></li>';
+        }).join('');
+        var cons = pc.cons.slice(0,2).map(function(t) {
+          return '<li style="font-size:11px;color:#555;line-height:1.4;display:flex;gap:5px;align-items:baseline;"><span style="color:#E57373;flex-shrink:0;font-size:10px;">&#8722;</span><span>' + t + '</span></li>';
+        }).join('');
+        var isRec = k === 'b';
+        return '<div style="background:#fff;border:1.5px solid ' + (isRec ? color : '#E8E8E8') + ';border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px;position:relative;">'
+          + (isRec ? '<div style="position:absolute;top:-1px;right:12px;background:' + color + ';color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:0 0 4px 4px;letter-spacing:0.06em;text-transform:uppercase;">Recommended</div>' : '')
+          + '<div style="display:flex;align-items:center;gap:8px;">'
+            + '<div style="width:28px;height:28px;border-radius:6px;background:' + color + ';display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0;">' + alt.tag + '</div>'
+            + '<div style="font-size:16px;font-weight:600;color:#1a1a1a;line-height:1.3;">' + alt.title.replace(/^Alternative [A-F] - /, '') + '</div>'
+          + '</div>'
+          + '<div><div style="font-size:9px;font-weight:700;color:#81C784;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">Pros</div><ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;">' + pros + '</ul></div>'
+          + '<div><div style="font-size:9px;font-weight:700;color:#E57373;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">Cons</div><ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;">' + cons + '</ul></div>'
+          + '<button onclick="selectAlt(\''+ k +'\');" style="margin-top:4px;background:#F5F5F5;border:1px solid #DDD;border-radius:5px;padding:6px 12px;font-size:11px;font-weight:600;color:#555;cursor:pointer;text-align:left;">Explore steps &#8594;</button>'
+        + '</div>';
+      });
+
+      document.getElementById('studio-lofi').innerHTML =
+        '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;width:100%;padding:4px 0;">' + cards.join('') + '</div>';
+    }
+
+    function floatingBrowserScene(studioContent, browserContent) {
+      return `<div style="position:relative;width:100%;height:100%;min-height:500px;">
+        <div class="studio-single" style="width:100%;">${studioContent}</div>
+        <div id="tv-browser-win" onmousedown="startBrowserDrag(event)" style="position:absolute;top:36px;left:9%;width:82%;aspect-ratio:16/11;border-radius:10px;overflow:hidden;box-shadow:0 14px 48px rgba(0,0,0,0.32);z-index:20;cursor:grab;user-select:none;">
+          ${browserContent}
+        </div>
+      </div>`;
+    }
+
+    var ELEMENT_FILLS = {
+      'card-0': "<div style=\"padding:10px 12px;height:100%;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;\"><div style=\"display:flex;align-items:center;gap:8px;\"><div style=\"width:26px;height:26px;border-radius:50%;background:#64B5F6;flex-shrink:0;\"></div><div style=\"flex:1;display:flex;flex-direction:column;gap:4px;\"><div style=\"height:8px;width:75%;background:#BDBDBD;border-radius:2px;\"></div><div style=\"height:6px;width:50%;background:#E0E0E0;border-radius:2px;\"></div></div></div><div style=\"height:14px;width:42%;background:#1565C0;border-radius:3px;opacity:0.65;\"></div><div style=\"height:7px;width:68%;background:#EBEBEB;border-radius:2px;\"></div></div>",
+      'card-1': "<div style=\"padding:10px 12px;height:100%;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;\"><div style=\"display:flex;align-items:center;gap:8px;\"><div style=\"width:26px;height:26px;border-radius:50%;background:#81C784;flex-shrink:0;\"></div><div style=\"flex:1;display:flex;flex-direction:column;gap:4px;\"><div style=\"height:8px;width:68%;background:#BDBDBD;border-radius:2px;\"></div><div style=\"height:6px;width:45%;background:#E0E0E0;border-radius:2px;\"></div></div></div><div style=\"height:14px;width:35%;background:#2E7D32;border-radius:3px;opacity:0.6;\"></div><div style=\"height:7px;width:72%;background:#EBEBEB;border-radius:2px;\"></div></div>",
+      'card-2': "<div style=\"padding:10px 12px;height:100%;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;\"><div style=\"display:flex;align-items:center;gap:8px;\"><div style=\"width:26px;height:26px;border-radius:6px;background:#FFB74D;flex-shrink:0;\"></div><div style=\"flex:1;display:flex;flex-direction:column;gap:4px;\"><div style=\"height:8px;width:80%;background:#BDBDBD;border-radius:2px;\"></div><div style=\"height:6px;width:55%;background:#E0E0E0;border-radius:2px;\"></div></div></div><div style=\"height:14px;width:50%;background:#E65100;border-radius:3px;opacity:0.55;\"></div><div style=\"height:7px;width:60%;background:#EBEBEB;border-radius:2px;\"></div></div>",
+      'chart-0': "<div style=\"padding:10px 12px;height:100%;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;\"><div style=\"height:8px;width:38%;background:#E0E0E0;border-radius:2px;\"></div><div style=\"flex:1;display:flex;align-items:flex-end;gap:5px;\"><div style=\"flex:1;height:55%;background:#64B5F6;border-radius:2px 2px 0 0;opacity:0.85;\"></div><div style=\"flex:1;height:80%;background:#64B5F6;border-radius:2px 2px 0 0;opacity:0.85;\"></div><div style=\"flex:1;height:42%;background:#64B5F6;border-radius:2px 2px 0 0;opacity:0.85;\"></div><div style=\"flex:1;height:92%;background:#1565C0;border-radius:2px 2px 0 0;opacity:0.9;\"></div><div style=\"flex:1;height:66%;background:#64B5F6;border-radius:2px 2px 0 0;opacity:0.85;\"></div></div></div>",
+      'chart-1': "<div style=\"padding:10px 12px;height:100%;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;\"><div style=\"height:8px;width:38%;background:#E0E0E0;border-radius:2px;\"></div><div style=\"flex:1;display:flex;align-items:flex-end;gap:5px;\"><div style=\"flex:1;height:70%;background:#81C784;border-radius:2px 2px 0 0;opacity:0.85;\"></div><div style=\"flex:1;height:44%;background:#81C784;border-radius:2px 2px 0 0;opacity:0.85;\"></div><div style=\"flex:1;height:88%;background:#4CAF50;border-radius:2px 2px 0 0;opacity:0.9;\"></div><div style=\"flex:1;height:58%;background:#81C784;border-radius:2px 2px 0 0;opacity:0.85;\"></div><div style=\"flex:1;height:76%;background:#81C784;border-radius:2px 2px 0 0;opacity:0.85;\"></div></div></div>",
+      'chart-2': "<div style=\"padding:10px 12px;height:100%;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;\"><div style=\"height:8px;width:38%;background:#E0E0E0;border-radius:2px;\"></div><div style=\"flex:1;display:flex;align-items:flex-end;gap:5px;\"><div style=\"flex:1;height:50%;background:#FFB74D;border-radius:2px 2px 0 0;opacity:0.85;\"></div><div style=\"flex:1;height:78%;background:#FFB74D;border-radius:2px 2px 0 0;opacity:0.85;\"></div><div style=\"flex:1;height:36%;background:#FF9800;border-radius:2px 2px 0 0;opacity:0.9;\"></div><div style=\"flex:1;height:90%;background:#FFB74D;border-radius:2px 2px 0 0;opacity:0.85;\"></div><div style=\"flex:1;height:62%;background:#FFB74D;border-radius:2px 2px 0 0;opacity:0.85;\"></div></div></div>",
+    };
+
+    function fillElement(id) {
+      var html = ELEMENT_FILLS[id];
+      if (!html) return;
+      var scEl = document.getElementById('sc-' + id);
+      var bwEl = document.getElementById('bw-' + id);
+      if (scEl) { scEl.innerHTML = html; scEl.style.cursor = 'default'; scEl.onclick = null; }
+      if (bwEl) {
+        bwEl.innerHTML = html;
+      }
+    }
+
+    function expandBottomPanel() {
+      var container = document.getElementById('studio-bottom-panel');
+      if (container) container.innerHTML = debuggerPanel;
+    }
+
+    function expandBottomPanelRunning() {
+      var container = document.getElementById('studio-bottom-panel');
+      if (container) container.innerHTML = debuggerPanelRunning;
+    }
+
+    function collapseBottomPanel() {
+      var container = document.getElementById('studio-bottom-panel');
+      if (container) container.innerHTML = debuggerPanelCollapsed;
+    }
+
+    function focusTrueViewWindow() {
+      var win = document.getElementById('tv-browser-win');
+      if (!win) return;
+      win.style.display = '';
+      win.style.left = '9%';
+      win.style.top = '36px';
+    }
+
+    function closeTrueViewWindow() {
+      var win = document.getElementById('tv-browser-win');
+      if (win) win.style.display = 'none';
+      var area = document.getElementById('tv-publish-btn-area');
+      if (area) area.innerHTML = tvBtnFlowReopen;
+    }
+
+    function reopenTrueViewWindow() {
+      var win = document.getElementById('tv-browser-win');
+      if (win) { win.style.display = ''; win.style.left = '9%'; win.style.top = '36px'; }
+      var area = document.getElementById('tv-publish-btn-area');
+      if (area) area.innerHTML = tvBtnFlowActive;
+    }
+
+    function toggleMainSidebar() {
+      var sidebar = document.getElementById('main-sidebar');
+      var toggle = document.getElementById('sidebar-toggle');
+      var collapsed = sidebar.classList.toggle('s-nav-collapsed');
+      toggle.textContent = collapsed ? '›' : '‹';
+      toggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    }
+
+    function toggleSidebarSection(id, headerEl) {
+      var body = document.getElementById(id);
+      if (!body) return;
+      var isCollapsed = body.classList.toggle('collapsed');
+      var arrow = headerEl.querySelector('.sidebar-section-arrow');
+      if (arrow) arrow.style.transform = isCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)';
+    }
+
+    function toggleStudioPalette() {
+
+      var p = document.getElementById('studio-palette');
+      if (!p) return;
+      var collapsed = p.classList.toggle('s-collapsed');
+      var btn = p.querySelector('.s-palette-toggle');
+      if (btn) btn.innerHTML = collapsed ? '&#9654;' : '&#9664;';
+    }
+
+    function startBrowserDrag(e) {
+      var el = document.getElementById('tv-browser-win');
+      if (!el) return;
+      var startX = e.clientX, startY = e.clientY;
+      var startLeft = el.offsetLeft, startTop = el.offsetTop;
+      el.style.cursor = 'grabbing';
+      function onMove(e) {
+        el.style.left = (startLeft + e.clientX - startX) + 'px';
+        el.style.top = (startTop + e.clientY - startY) + 'px';
+      }
+      function onUp() {
+        el.style.cursor = 'grab';
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+      }
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+      e.preventDefault();
+    }
+
+    function startBrowserResize(e, direction) {
+      var el = document.getElementById('tv-browser-win');
+      if (!el) return;
+
+      var startX = e.clientX, startY = e.clientY;
+      var startWidth = el.offsetWidth, startHeight = el.offsetHeight;
+      var startLeft = el.offsetLeft, startTop = el.offsetTop;
+
+      function onMove(e) {
+        var deltaX = e.clientX - startX;
+        var deltaY = e.clientY - startY;
+
+        if (direction.includes('e')) {
+          el.style.width = Math.max(300, startWidth + deltaX) + 'px';
+        }
+        if (direction.includes('w')) {
+          var newWidth = Math.max(300, startWidth - deltaX);
+          el.style.width = newWidth + 'px';
+          el.style.left = Math.max(0, startLeft + (startWidth - newWidth)) + 'px';
+        }
+        if (direction.includes('s')) {
+          el.style.height = Math.max(250, startHeight + deltaY) + 'px';
+        }
+        if (direction.includes('n')) {
+          var newHeight = Math.max(250, startHeight - deltaY);
+          el.style.height = newHeight + 'px';
+          el.style.top = Math.max(0, startTop + (startHeight - newHeight)) + 'px';
+        }
+      }
+
+      function onUp() {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+      }
+
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+      e.preventDefault();
+    }
+
+    function selectFlow() {
+
+
+      document.querySelectorAll('.flow-entry').forEach(c => c.classList.add('active'));
+      selectAlt('b');
+      document.getElementById('flow-section').style.display = 'none';
+      document.getElementById('proscons-section').style.display = 'none';
+      document.getElementById('main-topbar').style.display = 'none';
+      document.querySelector('.main').classList.add('flow-mode');
+    }
+
+    function selectAlt(key) {
+      document.querySelectorAll('.flow-entry').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.boundary-card').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.naming-card').forEach(c => c.classList.remove('active'));
+      document.getElementById('flow-section').style.display = '';
+      document.getElementById('proscons-section').style.display = '';
+      document.getElementById('main-topbar').style.display = '';
+      document.querySelector('.main').classList.remove('flow-mode');
+      const alt = ALTS[key];
+
+      document.querySelectorAll('.alt-card').forEach(c => c.classList.remove('active'));
+      const altsCard = document.getElementById('alts-card');
+      if (altsCard) altsCard.classList.add('active');
+
+      document.getElementById('main-title').textContent = alt.title;
+      const tag = document.getElementById('main-tag');
+      tag.textContent = alt.tag;
+      tag.className = 'topbar-tag ' + alt.tagClass;
+
+      const pc = ALT_PROS_CONS[key];
+      ['pros', 'cons'].forEach(type => {
+        const ul = document.getElementById(type + '-list');
+        ul.innerHTML = '';
+        pc[type].forEach(text => {
+          const li = document.createElement('li');
+          li.style.cssText = 'font-size:11px;color:#555;line-height:1.4;display:flex;gap:5px;align-items:baseline;';
+          li.innerHTML = '<span style="color:' + (type === 'pros' ? '#81C784' : '#E57373') + ';flex-shrink:0;font-size:10px;">' + (type === 'pros' ? '+' : '−') + '</span><span>' + text + '</span>';
+          ul.appendChild(li);
+        });
+      });
+
+      const strip = document.getElementById('flow-strip');
+      strip.innerHTML = '';
+
+      const isClickable = true;
+      const scenes    = key === 'a' ? ALT_A_SCENES : key === 'b' ? ALT_B_SCENES : key === 'c' ? ALT_C_SCENES : key === 'd' ? ALT_D_SCENES : key === 'e' ? ALT_E_SCENES : ALT_F_SCENES;
+      const stepScene = key === 'a' ? ALT_A_STEP_SCENE : key === 'b' ? ALT_B_STEP_SCENE : key === 'c' ? ALT_C_STEP_SCENE : key === 'd' ? ALT_D_STEP_SCENE : key === 'e' ? ALT_E_STEP_SCENE : ALT_F_STEP_SCENE;
+
+      if (isClickable) {
+        let nodeIdx = 0;
+        alt.steps.forEach(s => {
+          if (s.arrow) {
+            const a = document.createElement('div');
+            a.className = 'flow-arrow';
+            a.textContent = s.arrow;
+            strip.appendChild(a);
+          } else if (s.branch) {
+            const branchEl = document.createElement('div');
+            branchEl.style.cssText = 'display:flex;flex-direction:column;gap:4px;border-left:2px solid #DDD;margin-left:2px;padding-left:8px;';
+            s.branch.forEach(branchStep => {
+              const rowEl = document.createElement('div');
+              rowEl.style.cssText = 'display:flex;align-items:center;gap:5px;';
+              const lbl = document.createElement('div');
+              lbl.style.cssText = 'font-size:9px;color:#BBB;min-width:46px;text-align:right;flex-shrink:0;font-style:italic;';
+              lbl.textContent = branchStep.sublabel || '';
+              rowEl.appendChild(lbl);
+              const capturedIdx = nodeIdx;
+              const n = document.createElement('div');
+              n.className = 'flow-node flow-node-clickable' + (branchStep.hl ? ' ' + alt.hlClass : '');
+              n.style.cursor = 'pointer';
+              n.textContent = branchStep.label;
+              n.title = 'Click to preview this step';
+              n.addEventListener('click', () => renderScene(scenes, stepScene, capturedIdx));
+              rowEl.appendChild(n);
+              branchEl.appendChild(rowEl);
+              nodeIdx++;
+            });
+            strip.appendChild(branchEl);
+          } else {
+            const n = document.createElement('div');
+            const capturedIdx = nodeIdx;
+            n.className = 'flow-node flow-node-clickable' + (s.hl ? ' ' + alt.hlClass : '');
+            n.style.cursor = 'pointer';
+            n.textContent = s.label;
+            n.title = 'Click to preview this step';
+            n.addEventListener('click', () => renderScene(scenes, stepScene, capturedIdx));
+            strip.appendChild(n);
+            nodeIdx++;
+          }
+        });
+        renderScene(scenes, stepScene, 0);
+      } else {
+        alt.steps.forEach(s => {
+          if (s.arrow) {
+            const a = document.createElement('div');
+            a.className = 'flow-arrow';
+            a.textContent = s.arrow;
+            strip.appendChild(a);
+          } else {
+            const n = document.createElement('div');
+            n.className = 'flow-node' + (s.hl ? ' ' + alt.hlClass : '');
+            n.textContent = s.label;
+            strip.appendChild(n);
+          }
+        });
+        document.getElementById('studio-lofi').innerHTML = LOFI[key];
+      }
+    }
+
+
+
+    // ── Alternative D: Edit / Preview toggle ────────────────────────────────
+
+    // Studio shell with subbar toggle (Edit mode variants)
+    function studioShellD(canvasContent, publishBtn, toggleMode) {
+      const hasCursor = toggleMode === 'edit-cursor';
+      const toggleHtml = `
+        <div style="display:flex;gap:0;border:1px solid #DDD;border-radius:4px;overflow:hidden;flex-shrink:0;margin-left:8px;position:relative;">
+          <div style="font-size:9px;font-weight:700;color:#333;padding:3px 9px;background:#fff;border-right:1px solid #DDD;">Edit</div>
+          <div style="font-size:9px;color:#AAA;padding:3px 9px;background:#F5F5F5;">Preview</div>
+          ${hasCursor ? `<div style="position:absolute;top:-5px;right:-7px;font-size:14px;line-height:1;pointer-events:none;">&#128433;</div>` : ''}
+        </div>`;
+      return `
+        <div class="win-chrome">
+          <div class="win-dot"></div><div class="win-dot r"></div><div class="win-dot r"></div>
+          <div class="win-bar"></div>
+        </div>
+        <div class="studio-topbar">
+          <div style="display:flex;align-items:center;gap:6px;flex:1;">
+            <div class="s-logo"></div><div class="s-brand">ODC Studio</div>
+            <div class="s-tab">ACME Orders &#215;</div>
+          </div>
+          ${publishBtn}
+          <div style="flex:1;display:flex;justify-content:flex-end;">
+            <div class="s-mentor">Mentor</div>
+          </div>
+        </div>
+        <div class="studio-subbar">
+          <div class="s-breadcrumb">MainFlow &#8250; Dashboard</div>
+          ${toggleHtml}
+          <div class="s-tools" style="margin-left:auto;">
+            <div class="s-tool"></div><div class="s-tool"></div><div class="s-tool"></div>
+          </div>
+        </div>
+        <div class="studio-body">
+          <div class="studio-palette">
+            ${[...Array(8)].map(() => `<div class="palette-item"><div class="palette-icon"></div><div class="palette-label"></div></div>`).join('')}
+          </div>
+          <div class="studio-canvas">${canvasContent}</div>
+          <div class="studio-panel">
+            <div class="panel-tabs">
+              <div class="panel-tab active">Elements</div>
+              <div class="panel-tab">Properties</div>
+            </div>
+            <div class="panel-tree">
+              ${[0,0,1,1,2,1,1,1,1,0,1].map((i,idx) => `<div class="tree-item${i?' indent':''}${idx===4?' active-item':''}"></div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // Studio shell in Preview mode — canvas body replaced by live browser view
+    function studioPreviewD(previewContent, publishBtn) {
+      return `
+        <div class="win-chrome">
+          <div class="win-dot"></div><div class="win-dot r"></div><div class="win-dot r"></div>
+          <div class="win-bar"></div>
+        </div>
+        <div class="studio-topbar">
+          <div style="display:flex;align-items:center;gap:6px;flex:1;">
+            <div class="s-logo"></div><div class="s-brand">ODC Studio</div>
+            <div class="s-tab">ACME Orders &#215;</div>
+          </div>
+          ${publishBtn}
+          <div style="flex:1;display:flex;justify-content:flex-end;">
+            <div class="s-mentor">Mentor</div>
+          </div>
+        </div>
+        <div class="studio-subbar">
+          <div class="s-breadcrumb">MainFlow &#8250; Dashboard</div>
+          <div style="display:flex;gap:0;border:1px solid #80DEEA;border-radius:4px;overflow:hidden;flex-shrink:0;margin-left:8px;">
+            <div style="font-size:9px;color:#AAA;padding:3px 9px;background:#F5F5F5;border-right:1px solid #B2EBF2;">Edit</div>
+            <div style="font-size:9px;font-weight:700;color:#006064;padding:3px 9px;background:#E0F7FA;">Preview</div>
+          </div>
+          <div class="s-tools" style="margin-left:auto;">
+            <div class="s-tool"></div><div class="s-tool"></div><div class="s-tool"></div>
+          </div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;border-top:2px solid #4DD0E1;">
+          <div style="background:#F0F0F0;border-bottom:1px solid #E0E0E0;padding:3px 10px;display:flex;align-items:center;gap:5px;flex-shrink:0;">
+            <div style="flex:1;background:#fff;border:1px solid #E0E0E0;border-radius:10px;padding:2px 8px;font-size:7px;color:#888;">localhost:8080/AcmeOrders/Dashboard</div>
+            <div style="font-size:7px;color:#4CAF50;font-weight:700;white-space:nowrap;">&#10003; live</div>
+          </div>
+          ${previewContent}
+        </div>`;
+    }
+
+    const dPublishBtn = `<div class="s-publish">1 Publish</div>`;
+
+    const dPreviewBody = `
+      <div class="browser-app-nav">
+        <div class="browser-nav-logo"></div>
+        <div class="browser-nav-item" style="width:44px"></div>
+        <div class="browser-nav-item" style="width:32px"></div>
+        <div class="browser-nav-item" style="width:36px"></div>
+        <div class="browser-nav-item" style="width:40px"></div>
+      </div>
+      <div class="browser-body" style="flex:1;">
+        <div class="browser-title"></div>
+        <div class="browser-row">
+          <div class="browser-card">${CARD_A}</div>
+          <div class="browser-card">${CARD_B}</div>
+          <div class="browser-card">${CARD_B}</div>
+        </div>
+        <div class="browser-chart-row">
+          <div class="browser-chart">${CHART}</div>
+          <div class="browser-chart">${CHART}</div>
+          <div class="browser-chart">${CHART}</div>
+        </div>
+      </div>`;
+
+    const ALT_D_SCENES = [
+      // 0: App list
+      () => `<div class="studio-single">${appListShell()}</div>`,
+      // 1: Edit mode — making a change
+      () => `<div class="studio-single">${studioShellD(appScreenEditing(), dPublishBtn, 'edit')}</div>`,
+      // 2: Cursor on Preview toggle — about to switch
+      () => `<div class="studio-single">${studioShellD(appScreen(), dPublishBtn, 'edit-cursor')}</div>`,
+      // 3: Preview mode — canvas replaced by browser view
+      () => `<div class="studio-single">${studioPreviewD(dPreviewBody, dPublishBtn)}</div>`,
+      // 4: Back in Edit mode, iterating
+      () => `<div class="studio-single">${studioShellD(appScreenEditing(), dPublishBtn, 'edit')}</div>`,
+      // 5: Publish
+      () => `<div class="studio-single">${studioShellD(appScreenEditing(), `
+        <div style="position:relative;">
+          <div style="background:#0D47A1;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:4px;display:flex;align-items:center;gap:6px;">
+            1 Publish <span style="opacity:0.7;">&#9662;</span>
+          </div>
+          <div style="position:absolute;top:-4px;right:-8px;font-size:16px;line-height:1;pointer-events:none;">&#128433;</div>
+        </div>`, 'edit')}</div>`,
+    ];
+
+    // Steps: 0=Open app, 1=Make change, 2=Switch to Preview, 3=Preview in canvas, 4=Switch back iterate, 5=Publish
+    // Scene 2 (cursor-on-toggle) is the visual transition; steps 2 and 3 both land on scene 3 (preview active)
+    const ALT_D_STEP_SCENE = [0, 1, 3, 3, 4, 5];
+
+
+    // ── Alternative E: Side-by-side split in Studio ─────────────────────────
+
+    function studioShellE(publishBtn, leftCanvas, rightPanelContent, splitActive) {
+      const divColor = splitActive ? '#F48FB1' : '#E0E0E0';
+      const labelCol = splitActive ? '#AD1457' : '#CCCCCC';
+      const tvBadge = splitActive ? `<div style="display:flex;align-items:center;gap:4px;background:#FCE4EC;border:1px solid #F48FB1;border-radius:4px;padding:2px 7px;flex-shrink:0;"><div style="width:5px;height:5px;background:#E91E63;border-radius:50%;"></div><div style="font-size:8px;font-weight:700;color:#880E4F;">TrueView</div></div>` : '';
+      return `
+        <div class="win-chrome">
+          <div class="win-dot"></div><div class="win-dot r"></div><div class="win-dot r"></div>
+          <div class="win-bar"></div>
+        </div>
+        <div class="studio-topbar">
+          <div style="display:flex;align-items:center;gap:6px;flex:1;">
+            <div class="s-logo"></div><div class="s-brand">ODC Studio</div>
+            <div class="s-tab">ACME Orders &#215;</div>
+          </div>
+          ${publishBtn}
+          <div style="flex:1;display:flex;justify-content:flex-end;align-items:center;gap:5px;">
+            ${tvBadge}
+            <div class="s-mentor">Mentor</div>
+          </div>
+        </div>
+        <div class="studio-subbar">
+          <div class="s-breadcrumb">MainFlow &#8250; Dashboard</div>
+          <div class="s-tools" style="margin-left:auto;">
+            <div class="s-tool"></div><div class="s-tool"></div><div class="s-tool"></div>
+          </div>
+        </div>
+        <div class="studio-body">
+          <div class="studio-palette" style="width:36px;">
+            ${[...Array(8)].map(() => `<div class="palette-item"><div class="palette-icon"></div><div class="palette-label"></div></div>`).join('')}
+          </div>
+          <div class="studio-canvas" style="flex:1;">${leftCanvas}</div>
+          <div style="width:3px;background:${divColor};flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:col-resize;">
+            <div style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:5px;font-weight:700;color:${labelCol};letter-spacing:0.1em;white-space:nowrap;">TRUEVIEW</div>
+          </div>
+          <div style="flex:0 0 44%;display:flex;flex-direction:column;overflow:hidden;background:#F5F5F5;">
+            ${rightPanelContent}
+          </div>
+        </div>`;
+    }
+
+    function ePanelContent(hasUpdate) {
+      const firstCardStyle = hasUpdate
+        ? `background:#E3F2FD;border:1.5px solid #90CAF9;`
+        : `background:#F4F4F4;border:1px solid #E0E0E0;`;
+      const firstCardInner = hasUpdate ? CARD_A : '';
+      return `
+        <div style="background:#EDEDED;border-bottom:1px solid #DEDEDE;padding:3px 6px;display:flex;align-items:center;gap:4px;flex-shrink:0;">
+          <div style="flex:1;background:#fff;border:1px solid #DDD;border-radius:8px;padding:2px 7px;font-size:6px;color:#AAA;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">localhost:8080/AcmeOrders</div>
+          <div style="font-size:6px;color:#4CAF50;font-weight:700;white-space:nowrap;">&#10003; live</div>
+        </div>
+        <div style="background:#2A2A2A;height:15px;display:flex;align-items:center;gap:4px;padding:0 6px;flex-shrink:0;">
+          <div style="width:9px;height:9px;background:#555;border-radius:2px;"></div>
+          <div style="height:3px;background:#555;border-radius:2px;width:30px;"></div>
+          <div style="height:3px;background:#555;border-radius:2px;width:22px;"></div>
+          <div style="height:3px;background:#555;border-radius:2px;width:26px;"></div>
+        </div>
+        <div style="flex:1;padding:5px;display:flex;flex-direction:column;gap:3px;background:#fff;overflow:hidden;">
+          <div style="height:5px;width:40%;background:#DDD;border-radius:2px;"></div>
+          <div style="display:flex;gap:3px;">
+            <div style="flex:1;height:24px;${firstCardStyle}border-radius:2px;">${firstCardInner}</div>
+            <div style="flex:1;height:24px;background:#F4F4F4;border:1px solid #E0E0E0;border-radius:2px;"></div>
+            <div style="flex:1;height:24px;background:#F4F4F4;border:1px solid #E0E0E0;border-radius:2px;"></div>
+          </div>
+          <div style="display:flex;gap:3px;flex:1;min-height:0;">
+            <div style="flex:1;background:#F4F4F4;border:1px solid #E0E0E0;border-radius:2px;"></div>
+            <div style="flex:1;background:#F4F4F4;border:1px solid #E0E0E0;border-radius:2px;"></div>
+            <div style="flex:1;background:#F4F4F4;border:1px solid #E0E0E0;border-radius:2px;"></div>
+          </div>
+        </div>`;
+    }
+
+    const ePublishBtn = `<div class="s-publish">1 Publish</div>`;
+
+    const eTriggerBtn = `<div style="display:flex;gap:4px;align-items:center;position:relative;"><div class="s-publish">1 Publish</div><div style="background:#FCE4EC;color:#880E4F;border:1px solid #F48FB1;font-size:20px;font-weight:700;border-radius:6px;padding:11px 26px;position:relative;">TrueView<div style="position:absolute;top:-5px;right:-8px;font-size:14px;line-height:1;pointer-events:none;">&#128433;</div></div></div>`;
+
+    const ALT_E_SCENES = [
+      // 0: App list
+      () => `<div class="studio-single">${appListShell()}</div>`,
+      // 1: Normal Studio, TrueView button in topbar, cursor hovering on it (pre-split)
+      () => `<div class="studio-single">${studioShell(appScreen(), eTriggerBtn)}</div>`,
+      // 2: Split panel opens (TrueView panel live, plain app left)
+      () => `<div class="studio-single">${studioShellE(ePublishBtn, appScreen(), ePanelContent(false), true)}</div>`,
+      // 3: Edit on left, change reflected in right panel
+      () => `<div class="studio-single">${studioShellE(ePublishBtn, appScreenEditing(), ePanelContent(true), true)}</div>`,
+      // 4: Publish
+      () => `<div class="studio-single">${studioShellE(`
+        <div style="display:flex;gap:4px;align-items:center;position:relative;">
+          <div style="background:#0D47A1;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:4px;display:flex;align-items:center;gap:6px;">
+            1 Publish <span style="opacity:0.7;">&#9662;</span>
+          </div>
+          <div style="position:absolute;top:-4px;left:-10px;font-size:16px;line-height:1;pointer-events:none;">&#128433;</div>
+        </div>`, appScreenEditing(), ePanelContent(true), true)}</div>`,
+    ];
+
+    const ALT_E_STEP_SCENE = [0, 1, 2, 3, 4];
+
+    // ── Alternative F: Edit directly in the preview ──────────────────────────
+
+    function studioShellF(publishBtn, liveContent, isEditing) {
+      const panelInner = isEditing ? `
+        <div class="panel-tabs">
+          <div class="panel-tab">Elements</div>
+          <div class="panel-tab active">Properties</div>
+        </div>
+        <div class="panel-tree" style="gap:5px;padding:7px 6px;display:flex;flex-direction:column;">
+          <div style="height:6px;background:#E0E0E0;border-radius:2px;width:55%;"></div>
+          <div style="height:14px;background:#F4F4F4;border:1px solid #E0E0E0;border-radius:3px;"></div>
+          <div style="height:6px;background:#E0E0E0;border-radius:2px;width:55%;margin-top:4px;"></div>
+          <div style="height:14px;background:#F4F4F4;border:1px solid #E0E0E0;border-radius:3px;"></div>
+          <div style="height:6px;background:#E0E0E0;border-radius:2px;width:55%;margin-top:4px;"></div>
+          <div style="height:14px;background:#1565C0;border-radius:3px;"></div>
+        </div>` : `
+        <div class="panel-tabs">
+          <div class="panel-tab active">Elements</div>
+          <div class="panel-tab">Properties</div>
+        </div>
+        <div class="panel-tree">
+          ${[0,0,1,1,2,1,1,1,1,0,1].map((i,idx) => `<div class="tree-item${i?' indent':''}${idx===4?' active-item':''}"></div>`).join('')}
+        </div>`;
+      return `
+        <div class="win-chrome">
+          <div class="win-dot"></div><div class="win-dot r"></div><div class="win-dot r"></div>
+          <div class="win-bar"></div>
+        </div>
+        <div class="studio-topbar">
+          <div style="display:flex;align-items:center;gap:6px;flex:1;">
+            <div class="s-logo"></div><div class="s-brand">ODC Studio</div>
+            <div class="s-tab">ACME Orders &#215;</div>
+          </div>
+          ${publishBtn}
+          <div style="flex:1;display:flex;justify-content:flex-end;align-items:center;gap:5px;">
+            <div style="display:flex;align-items:center;gap:4px;background:#F1F8E9;border:1px solid #C5E1A5;border-radius:4px;padding:2px 7px;flex-shrink:0;"><div style="width:5px;height:5px;background:#4CAF50;border-radius:50%;"></div><div style="font-size:8px;font-weight:700;color:#33691E;">TrueView</div></div>
+            <div class="s-mentor">Mentor</div>
+          </div>
+        </div>
+        <div class="studio-subbar">
+          <div class="s-breadcrumb">MainFlow &#8250; Dashboard</div>
+          <div class="s-tools" style="margin-left:auto;">
+            <div class="s-tool"></div><div class="s-tool"></div><div class="s-tool"></div>
+          </div>
+        </div>
+        <div class="studio-body">
+          <div class="studio-palette">
+            ${[...Array(8)].map(() => `<div class="palette-item"><div class="palette-icon"></div><div class="palette-label"></div></div>`).join('')}
+          </div>
+          <div class="studio-canvas" style="align-items:stretch;justify-content:flex-start;flex-direction:column;overflow:visible;">
+            ${liveContent}
+          </div>
+          <div class="studio-panel">
+            ${panelInner}
+          </div>
+        </div>`;
+    }
+
+    function fLiveApp(editing) {
+      const h = `<div style="position:absolute;width:6px;height:6px;background:#1565C0;border:1px solid #fff;border-radius:1px;z-index:2;"></div>`;
+      const firstCard = editing ? `
+        <div class="app-card" style="border:1.5px solid #1565C0;position:relative;overflow:visible;">
+          <div style="position:absolute;top:-4px;left:-4px;">${h}</div>
+          <div style="position:absolute;top:-4px;right:-4px;">${h}</div>
+          <div style="position:absolute;bottom:-4px;left:-4px;">${h}</div>
+          <div style="position:absolute;bottom:-4px;right:-4px;">${h}</div>
+          <div style="position:absolute;background:#1565C0;color:#fff;font-size:7px;font-weight:700;padding:1px 5px;border-radius:2px;bottom:calc(100% + 6px);left:0;white-space:nowrap;">Card widget</div>
+          ${CARD_A}
+        </div>` : `<div class="app-card">${CARD_A}</div>`;
+      return `
+        <div class="app-nav">${APP_NAV}</div>
+        <div class="app-body" style="overflow:${editing ? 'visible' : 'hidden'};">
+          <div class="app-title"></div>
+          <div class="app-row" style="${editing ? 'overflow:visible;' : ''}">
+            ${firstCard}
+            <div class="app-card">${CARD_B}</div>
+            <div class="app-card">${CARD_B}</div>
+          </div>
+          <div class="app-chart-row">
+            <div class="app-chart">${CHART}</div>
+            <div class="app-chart">${CHART}</div>
+            <div class="app-chart">${CHART}</div>
+          </div>
+        </div>`;
+    }
+
+    const fPublishBtn = `<div class="s-publish">1 Publish</div>`;
+
+    const ALT_F_SCENES = [
+      // 0: App list
+      () => `<div class="studio-single">${appListShell()}</div>`,
+      // 1: Canvas is the live app (no element selected)
+      () => `<div class="studio-single">${studioShellF(fPublishBtn, fLiveApp(false), false)}</div>`,
+      // 2: Element selected in the live canvas, properties panel active
+      () => `<div class="studio-single">${studioShellF(fPublishBtn, fLiveApp(true), true)}</div>`,
+      // 3: Publish
+      () => `<div class="studio-single">${studioShellF(`
+        <div style="position:relative;">
+          <div style="background:#0D47A1;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:4px;display:flex;align-items:center;gap:6px;">
+            1 Publish <span style="opacity:0.7;">&#9662;</span>
+          </div>
+          <div style="position:absolute;top:-4px;right:-8px;font-size:16px;line-height:1;pointer-events:none;">&#128433;</div>
+        </div>`, fLiveApp(false), false)}</div>`,
+    ];
+
+    const ALT_F_STEP_SCENE = [0, 1, 2, 3];
+
+    // ── Boundary UX treatments ──────────────────────────────────────────────
+    const BOUNDARY_TREATMENTS = {
+      b1: { title: 'Treatment 1: Local banner in browser window' },
+      b2: { title: 'Treatment 2: Delta counter in Studio topbar' },
+      b3: { title: 'Treatment 3: First-use scoping notice' },
+    };
+
+
+    const BOUNDARY_PROS_CONS = {
+      b1: {
+        pros: [
+          'Always visible: the user never has to remember they are in a local preview',
+          'Works regardless of which alternative is used to launch TrueView',
+          'Covers the confusion at the point where it matters most: the browser',
+        ],
+        cons: [
+          'Experienced users who already know TrueView is local may find it noisy',
+          'Only addresses the browser side: Studio shows no boundary signal',
+        ],
+      },
+      b2: {
+        pros: [
+          'Counter stays visible throughout the editing session without interrupting flow',
+          'Resets to zero after Publish, giving immediate confirmation that it worked',
+          'Tangible: shows accumulated effort since last publish, not just a status label',
+        ],
+        cons: [
+          'Counts changes but does not explain the Run/Publish distinction',
+          'Developers in flow may ignore a badge that does not demand attention',
+        ],
+      },
+      b3: {
+        pros: [
+          'Sets expectations before confusion can form — front-loads the education',
+          'One-time only: does not interrupt the workflow after the first session',
+          'Clear and direct: explains exactly what TrueView covers and does not cover',
+        ],
+        cons: [
+          'Users who dismiss without reading get no benefit',
+          'Does not help after the first session if confusion returns later',
+        ],
+      },
+    };
+
+    const BOUNDARY_MOCKUPS = {
+      b1: () => {
+        const appBody = `
+          <div class="browser-app-nav">
+            <div class="browser-nav-logo"></div>
+            <div class="browser-nav-item" style="width:44px"></div>
+            <div class="browser-nav-item" style="width:32px"></div>
+            <div class="browser-nav-item" style="width:36px"></div>
+            <div class="browser-nav-item" style="width:40px"></div>
+          </div>
+          <div class="browser-body" style="flex:1;">
+            <div class="browser-title"></div>
+            <div class="browser-row">
+              <div class="browser-card">${CARD_A}</div>
+              <div class="browser-card">${CARD_B}</div>
+              <div class="browser-card">${CARD_B}</div>
+            </div>
+            <div class="browser-chart-row" style="flex:1;min-height:60px;">
+              <div class="browser-chart">${CHART}</div>
+              <div class="browser-chart">${CHART}</div>
+              <div class="browser-chart">${CHART}</div>
+            </div>
+          </div>`;
+        return `
+          <div style="display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;">
+            <div class="browser-window" style="width:min(600px,100%);flex:none;height:400px;">
+              <div class="browser-chrome">
+                <div class="browser-dot bd-r"></div><div class="browser-dot bd-y"></div><div class="browser-dot bd-g"></div>
+                <div class="browser-urlbar"><div class="browser-url-text">localhost:8080/AcmeOrders/Dashboard</div></div>
+              </div>
+              <div class="browser-tab-bar">
+                <div class="browser-tab"><div class="browser-tab-dot"></div>ACME Orders · Preview</div>
+              </div>
+              <div class="browser-content" style="display:flex;flex-direction:column;flex:1;">
+                <div style="background:#FFF8E1;border-bottom:1.5px solid #FFE082;padding:7px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                  <div style="width:8px;height:8px;background:#FFB300;border-radius:50%;flex-shrink:0;"></div>
+                  <div style="font-size:10px;color:#6D4C41;font-weight:600;">Local preview — not published to users</div>
+                </div>
+                ${appBody}
+              </div>
+            </div>
+          </div>`;
+      },
+
+      b2: () => {
+        const counterBadge = `<div style="display:flex;align-items:center;gap:5px;background:#FFF3E0;border:1px solid #FFE0B2;border-radius:4px;padding:3px 9px;flex-shrink:0;"><div style="width:7px;height:7px;background:#FF9800;border-radius:50%;flex-shrink:0;"></div><div style="font-size:9px;color:#E65100;font-weight:600;">3 unpublished changes</div></div>`;
+        const b2PublishArea = `<div style="display:flex;align-items:center;gap:5px;">${tvBtnAActive}${counterBadge}</div>`;
+        return `
+          <div style="display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;">
+            <div class="studio-single" style="width:min(700px,100%);">${studioShell(appScreenEditing(), b2PublishArea)}</div>
+            <div style="font-size:9px;color:#BBBBBB;text-align:center;">Counter resets to 0 after Publish. No indicator once all changes are live.</div>
+          </div>`;
+      },
+
+      b3: () => {
+        const appBody = `
+          <div class="browser-app-nav">
+            <div class="browser-nav-logo"></div>
+            <div class="browser-nav-item" style="width:44px"></div>
+            <div class="browser-nav-item" style="width:32px"></div>
+            <div class="browser-nav-item" style="width:36px"></div>
+          </div>
+          <div class="browser-body" style="flex:1;">
+            <div class="browser-title"></div>
+            <div class="browser-row">
+              <div class="browser-card">${CARD_A}</div>
+              <div class="browser-card">${CARD_B}</div>
+              <div class="browser-card">${CARD_B}</div>
+            </div>
+            <div class="browser-chart-row" style="flex:1;min-height:60px;">
+              <div class="browser-chart">${CHART}</div>
+              <div class="browser-chart">${CHART}</div>
+              <div class="browser-chart">${CHART}</div>
+            </div>
+          </div>`;
+        return `
+          <div style="display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;">
+            <div class="browser-window" style="width:min(600px,100%);flex:none;height:400px;">
+              <div class="browser-chrome">
+                <div class="browser-dot bd-r"></div><div class="browser-dot bd-y"></div><div class="browser-dot bd-g"></div>
+                <div class="browser-urlbar"><div class="browser-url-text">localhost:8080/AcmeOrders/Dashboard</div></div>
+              </div>
+              <div class="browser-tab-bar">
+                <div class="browser-tab"><div class="browser-tab-dot"></div>ACME Orders · Preview</div>
+              </div>
+              <div class="browser-content" style="position:relative;display:flex;flex-direction:column;flex:1;">
+                ${appBody}
+                <div style="position:absolute;top:14px;right:14px;background:#fff;border:1px solid #E0E0E0;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.14);width:186px;padding:14px;z-index:10;">
+                  <div style="font-size:11px;font-weight:700;color:#1a1a1a;margin-bottom:8px;">What TrueView covers</div>
+                  <div style="font-size:9.5px;color:#555;line-height:1.7;margin-bottom:10px;">Frontend changes only.<br>Logic, data, and integrations<br>need a full Publish to take effect.</div>
+                  <div style="background:#1a1a1a;color:#fff;font-size:10px;font-weight:700;padding:5px 0;border-radius:4px;text-align:center;cursor:pointer;">Got it</div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      },
+
+    };
+
+    function toggleSection(id) {
+      document.getElementById(id).classList.toggle('is-collapsed');
+    }
+
+    function selectBoundary(key) {
+      document.querySelectorAll('.flow-entry').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.alt-card').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.boundary-card').forEach(c => c.classList.remove('active'));
+      document.getElementById('main-topbar').style.display = '';
+      document.querySelector('.main').classList.remove('flow-mode');
+      // Expand boundary section if collapsed
+      var bSection = document.getElementById('boundary-section');
+      if (bSection && bSection.classList.contains('collapsed')) {
+        var bHeader = bSection.previousElementSibling;
+        if (bHeader) toggleSidebarSection('boundary-section', bHeader);
+      }
+      document.querySelector(`.boundary-card[data-bkey="${key}"]`).classList.add('active');
+      const t = BOUNDARY_TREATMENTS[key];
+      document.getElementById('main-title').textContent = t.title;
+      const tag = document.getElementById('main-tag');
+      tag.textContent = key[1];
+      tag.className = 'topbar-tag tag-boundary';
+      document.getElementById('flow-section').style.display = 'none';
+      document.getElementById('proscons-section').style.display = '';
+      const pc = BOUNDARY_PROS_CONS[key];
+      ['pros', 'cons'].forEach(type => {
+        const ul = document.getElementById(type + '-list');
+        ul.innerHTML = '';
+        pc[type].forEach(text => {
+          const li = document.createElement('li');
+          li.style.cssText = 'font-size:11px;color:#555;line-height:1.4;display:flex;gap:5px;align-items:baseline;';
+          li.innerHTML = '<span style="color:' + (type === 'pros' ? '#81C784' : '#E57373') + ';flex-shrink:0;font-size:10px;">' + (type === 'pros' ? '+' : '−') + '</span><span>' + text + '</span>';
+          ul.appendChild(li);
+        });
+      });
+      document.getElementById('studio-lofi').innerHTML = BOUNDARY_MOCKUPS[key]();
+    }
+
+    // ── Testing Functions ──
+    function toggleTestingPanel() {
+      var panel = document.getElementById('testing-panel');
+      panel.classList.toggle('hidden');
+    }
+
+    var _currentBtnLabel = 'Preview';
+
+    function updateButtonLabel() {
+      var selected = document.querySelector('input[name="button-label"]:checked').value;
+      var labels = { 'preview': 'Preview', 'ui-preview': 'UI Preview', 'trueview': 'TrueView', 'run': 'Run' };
+      _currentBtnLabel = labels[selected];
+      document.querySelectorAll('.preview-btn-label').forEach(function(span) {
+        span.textContent = _currentBtnLabel;
+      });
+      updateStatus('Preview button: ' + _currentBtnLabel);
+    }
+
+    function updateLaunchBehavior() {
+      var selected = document.querySelector('input[name="launch-behavior"]:checked').value;
+      if (selected === 'auto') {
+        setTimeout(() => goToStep(5), 1000);
+        updateStatus('Browser will auto-launch');
+      } else {
+        updateStatus('Browser launches on Preview click');
+      }
+    }
+
+    function updateMessageVisibility() {
+      var showMessage = document.getElementById('show-message').checked;
+      var messages = document.querySelectorAll('.browser-preview-banner');
+      messages.forEach(msg => {
+        msg.style.display = showMessage ? 'flex' : 'none';
+      });
+      updateStatus('Server message: ' + (showMessage ? 'visible' : 'hidden'));
+    }
+
+    function updateStatus(text) {
+      document.getElementById('test-status').textContent = text;
+    }
+
+    function openVariants() {
+      // Open the preview button variants page
+      const variantsUrl = 'preview-button-variants.html';
+      window.open(variantsUrl, 'variants', 'width=1400,height=900,resizable=yes,scrollbars=yes');
+    }
+
+    function resetTest() {
+      document.getElementById('label-preview').checked = true;
+      document.getElementById('launch-manual').checked = true;
+      document.getElementById('show-message').checked = true;
+      updateButtonLabel();
+      updateMessageVisibility();
+      selectFlow();
+      // Re-apply publish state after re-rendering scene
+      setTimeout(() => {
+        var selected = document.querySelector('input[name="publish-state"]:checked').value;
+        if (selected === 'unpublished') {
+          applyUnpublishedState();
+        } else {
+          applyPublishedState();
+        }
+      }, 50);
+    }
+
+    function updatePublishState() {
+      var selected = document.querySelector('input[name="publish-state"]:checked').value;
+      var unpublishedSection = document.getElementById('unpublished-section');
+
+      if (selected === 'unpublished') {
+        unpublishedSection.style.display = 'block';
+        setTimeout(() => applyUnpublishedState(), 50);
+      } else {
+        unpublishedSection.style.display = 'none';
+        setTimeout(() => applyPublishedState(), 50);
+      }
+    }
+
+    function findPreviewButtons() {
+      var found = [];
+      document.querySelectorAll('#studio-lofi .preview-btn-label').forEach(function(span) {
+        found.push(span.closest('[onclick]') || span.parentElement);
+      });
+      return found;
+    }
+
+    function applyUnpublishedState() {
+      var approach = document.querySelector('input[name="unpublished-ux"]:checked').value;
+      var previewBtns = findPreviewButtons();
+
+      if (previewBtns.length === 0) {
+        updateStatus('State: Not Published (' + approach + ') - no buttons found');
+        return;
+      }
+
+      previewBtns.forEach(btn => {
+        // Clone to remove all existing event listeners
+        var newBtn = btn.cloneNode(true);
+        newBtn.removeAttribute('onclick'); // Remove any inline onclick
+        btn.parentNode.replaceChild(newBtn, btn);
+        btn = newBtn;
+
+        if (approach === 'disabled') {
+          // Disabled: button is not clickable
+          btn.style.background = '#F0F0F0';
+          btn.style.color = '#AAAAAA';
+          btn.style.cursor = 'not-allowed';
+          btn.style.opacity = '0.5';
+          btn.style.pointerEvents = 'none';
+          btn.onclick = null;
+        } else if (approach === 'dialog') {
+          // Dialog: button is clickable and opens dialog on click
+          btn.style.background = '#f5f5f5';
+          btn.style.color = '#666666';
+          btn.style.cursor = 'pointer';
+          btn.style.opacity = '1';
+          btn.style.pointerEvents = 'auto';
+          btn.onclick = function(e) {
+            e.stopPropagation();
+            openUnpublishedDialog();
+          };
+        }
+      });
+      updateStatus('State: Not Published (' + approach + ') - ' + previewBtns.length + ' buttons updated');
+    }
+
+    function applyPublishedState() {
+      var previewBtns = findPreviewButtons();
+
+      if (previewBtns.length === 0) {
+        updateStatus('State: Published - no buttons found');
+        return;
+      }
+
+      previewBtns.forEach(btn => {
+        // Clone to remove all existing event listeners
+        var newBtn = btn.cloneNode(true);
+        newBtn.removeAttribute('onclick'); // Remove any inline onclick
+        btn.parentNode.replaceChild(newBtn, btn);
+        btn = newBtn;
+
+        btn.style.background = '#f5f5f5';
+        btn.style.color = '#666666';
+        btn.style.cursor = 'pointer';
+        btn.style.opacity = '1';
+        btn.style.pointerEvents = 'auto';
+        btn.onclick = function(e) {
+          e.stopPropagation();
+          openPreviewDialog();
+        };
+      });
+      updateStatus('State: Published - ' + previewBtns.length + ' buttons updated');
+    }
+
+    function openUnpublishedDialog() {
+      document.getElementById('publish-dialog').classList.add('active');
+    }
+
+    function toggleBrowserPreview() {
+      var browserWin = document.getElementById('tv-browser-win');
+
+      if (!browserWin) {
+        createBrowserWindow();
+        expandBottomPanelRunning();
+      } else {
+        var opening = browserWin.style.display === 'none';
+        browserWin.style.display = opening ? 'flex' : 'none';
+        if (opening) expandBottomPanelRunning();
+      }
+    }
+
+    function openPreviewDialog() {
+      // Show the browser window preview using the new toggle approach
+      toggleBrowserPreview();
+    }
+
+    function createBrowserWindow() {
+      var canvas = document.querySelector('.studio-canvas');
+      if (!canvas) return;
+
+      // Create browser window element if it doesn't exist
+      var browserWinHtml = `<div id="tv-browser-win" class="browser-window" style="position:fixed;right:60px;top:80px;z-index:100;user-select:none;width:420px;height:450px;display:flex;flex-direction:column;">
+        <!-- Resize handles -->
+        <div style="position:absolute;bottom:0;right:0;width:12px;height:12px;cursor:se-resize;z-index:200;" onmousedown="startBrowserResize(event, 'se')"></div>
+        <div style="position:absolute;bottom:0;left:0;width:12px;height:12px;cursor:sw-resize;z-index:200;" onmousedown="startBrowserResize(event, 'sw')"></div>
+        <div style="position:absolute;top:0;right:0;width:12px;height:12px;cursor:ne-resize;z-index:200;" onmousedown="startBrowserResize(event, 'ne')"></div>
+        <div style="position:absolute;top:0;left:0;width:12px;height:12px;cursor:nw-resize;z-index:200;" onmousedown="startBrowserResize(event, 'nw')"></div>
+        <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:30px;height:5px;cursor:s-resize;z-index:200;" onmousedown="startBrowserResize(event, 's')"></div>
+        <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:30px;height:5px;cursor:n-resize;z-index:200;" onmousedown="startBrowserResize(event, 'n')"></div>
+        <div style="position:absolute;right:0;top:50%;transform:translateY(-50%);width:5px;height:30px;cursor:e-resize;z-index:200;" onmousedown="startBrowserResize(event, 'e')"></div>
+        <div style="position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:30px;cursor:w-resize;z-index:200;" onmousedown="startBrowserResize(event, 'w')"></div>
+
+        <div class="browser-chrome" style="cursor:grab;" onmousedown="startBrowserDrag(event)">
+          <div class="browser-dot bd-r" onclick="closeTrueViewWindow()" style="cursor:pointer;" title="Close TrueView"></div>
+          <div class="browser-dot bd-y"></div>
+          <div class="browser-dot bd-g"></div>
+          <div class="browser-urlbar">
+            <div class="browser-url-text">localhost:8080/AcmeOrders/Dashboard</div>
+          </div>
+        </div>
+        <div class="browser-tab-bar">
+          <div class="browser-tab">
+            <div class="browser-tab-dot"></div>
+            ACME Orders · Preview
+          </div>
+        </div>
+        <div class="browser-content" style="display: flex; flex-direction: column; padding: 0; overflow-y: auto;">
+          <div class="browser-preview-banner">
+            <div class="browser-preview-banner-dot"></div>
+            UI preview only: backend logic and data reflect the last published version.
+          </div>
+          <div style="padding: 18px; display: flex; flex-direction: column; gap: 18px; flex: 1; overflow-y: auto; font-size: 13px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-size: 18px; font-weight: 700; color: #1a1a1a;">Requests</div>
+              <button style="background: #1565C0; color: #fff; border: none; border-radius: 3px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;">Add Request</button>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px;">
+              <div style="border: 1px solid #E0E0E0; border-radius: 5px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <div><div style="font-size: 16px; font-weight: 700; color: #1a1a1a;">4</div><div style="font-size: 11px; color: #666; margin-top: 2px;">Pending</div></div>
+                <div style="width: 28px; height: 28px; background: #FFF3E0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #FF9800;">⏰</div>
+              </div>
+              <div style="border: 1px solid #E0E0E0; border-radius: 5px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <div><div style="font-size: 16px; font-weight: 700; color: #1a1a1a;">5</div><div style="font-size: 11px; color: #666; margin-top: 2px;">Declined</div></div>
+                <div style="width: 28px; height: 28px; background: #FFEBEE; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #F44336;">✕</div>
+              </div>
+              <div style="border: 1px solid #E0E0E0; border-radius: 5px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <div><div style="font-size: 16px; font-weight: 700; color: #1a1a1a;">17</div><div style="font-size: 11px; color: #666; margin-top: 2px;">Approved</div></div>
+                <div style="width: 28px; height: 28px; background: #E8F5E9; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #4CAF50;">✓</div>
+              </div>
+            </div>
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <div style="font-size: 13px; font-weight: 700; color: #1a1a1a;">Last Submitted</div>
+                <a href="#" style="color: #1565C0; text-decoration: none; font-size: 11px; font-weight: 600;">View All</a>
+              </div>
+              <div style="border: 1px solid #E0E0E0; border-radius: 3px; overflow: hidden; font-size: 11px;">
+                <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; background: #F5F5F5; border-bottom: 1px solid #E0E0E0; font-weight: 700; color: #666;">
+                  <div>ID</div><div>Description</div><div>User</div><div>Pri</div><div>Date</div>
+                </div>
+                <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                  <div style="color: #1565C0; font-weight: 600;">65</div>
+                  <div style="color: #666; font-size: 11px;">Erratic behavior</div>
+                  <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Andrea</div></div>
+                  <div style="background: #1565C0; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">H</div>
+                  <div style="color: #999; font-size: 10px;">22 Jun</div>
+                </div>
+                <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                  <div style="color: #1565C0; font-weight: 600;">66</div>
+                  <div style="color: #666; font-size: 11px;">Login issue</div>
+                  <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Alex</div></div>
+                  <div style="background: #1565C0; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">H</div>
+                  <div style="color: #999; font-size: 10px;">21 Jun</div>
+                </div>
+                <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                  <div style="color: #1565C0; font-weight: 600;">67</div>
+                  <div style="color: #666; font-size: 11px;">Typo in header</div>
+                  <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Sam</div></div>
+                  <div style="background: #FFB74D; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">M</div>
+                  <div style="color: #999; font-size: 10px;">20 Jun</div>
+                </div>
+                <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                  <div style="color: #1565C0; font-weight: 600;">73</div>
+                  <div style="color: #666; font-size: 11px;">Pagination not updating</div>
+                  <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Monica</div></div>
+                  <div style="background: #1565C0; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">H</div>
+                  <div style="color: #999; font-size: 10px;">14 Jun</div>
+                </div>
+                <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                  <div style="color: #1565C0; font-weight: 600;">74</div>
+                  <div style="color: #666; font-size: 11px;">Search results empty</div>
+                  <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Thomas</div></div>
+                  <div style="background: #FFB74D; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">M</div>
+                  <div style="color: #999; font-size: 10px;">13 Jun</div>
+                </div>
+                <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                  <div style="color: #1565C0; font-weight: 600;">75</div>
+                  <div style="color: #666; font-size: 11px;">Sort column header broken</div>
+                  <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Nicole</div></div>
+                  <div style="background: #1565C0; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">H</div>
+                  <div style="color: #999; font-size: 10px;">12 Jun</div>
+                </div>
+                <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; align-items: center;">
+                  <div style="color: #1565C0; font-weight: 600;">76</div>
+                  <div style="color: #666; font-size: 11px;">Modal dialog alignment</div>
+                  <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Ryan</div></div>
+                  <div style="background: #81C784; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">L</div>
+                  <div style="color: #999; font-size: 10px;">11 Jun</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+      // Find the studio-canvas and insert the browser window
+      var studioSingle = document.querySelector('.studio-single');
+      if (studioSingle) {
+        var tempDiv = document.createElement('div');
+        tempDiv.innerHTML = browserWinHtml;
+        studioSingle.appendChild(tempDiv.firstChild);
+      }
+    }
+
+    function showBrowserWindowPreview() {
+      var studioContainer = document.getElementById('studio-lofi');
+      if (!studioContainer) return;
+
+      // Render studio normally with floating browser window on top
+      var htmlContent = `
+        <div class="studio-single" style="position:relative;">
+          <div class="win-chrome">
+            <div class="win-dot"></div><div class="win-dot r"></div><div class="win-dot r"></div>
+            <div class="win-bar"></div>
+          </div>
+          <div class="studio-topbar">
+            <div style="display:flex;align-items:center;gap:6px;flex:1;">
+              <div class="s-logo"></div>
+              <div class="s-brand">ODC Studio</div>
+              <div class="s-tab">ACME Orders ×</div>
+            </div>
+            <div id="tv-publish-btn-area"><div class="s-publish">1 Publish</div></div>
+            <div style="flex:1;display:flex;justify-content:flex-end;">
+              <div class="s-mentor">Mentor</div>
+            </div>
+          </div>
+          <div class="studio-subbar">
+            <div class="s-breadcrumb">MainFlow › Dashboard</div>
+            <div class="s-tools">
+              <div class="s-tool"></div><div class="s-tool"></div><div class="s-tool"></div>
+            </div>
+          </div>
+          <div class="studio-body">
+            <div class="studio-palette">
+              ${[...Array(8)].map(() => `<div class="palette-item"><div class="palette-icon"></div><div class="palette-label"></div></div>`).join('')}
+            </div>
+            <div class="studio-canvas" style="position:relative;">
+              ${appScreen()}
+              <div style="position:absolute;bottom:20px;left:20px;background:#f5f5f5;color:#666666;border:1px solid #999999;font-size:14px;font-weight:700;border-radius:6px;padding:11px 26px;cursor:pointer;" onclick="openPreviewDialog()">Preview</div>
+            </div>
+            <div class="studio-panel">
+              <div class="panel-tabs">
+                <div class="panel-tab active">Elements</div>
+                <div class="panel-tab">Properties</div>
+              </div>
+              <div class="panel-tree">
+                ${[0,0,1,1,2,1,1,1,1,0,1].map((i,idx) => `<div class="tree-item${i?' indent':''}${idx===4?' active-item':''}"></div>`).join('')}
+              </div>
+            </div>
+          </div>
+          <!-- Floating browser window on top -->
+          <div id="tv-browser-win" class="browser-window" style="position:fixed;right:60px;top:80px;z-index:100;user-select:none;width:420px;height:450px;display:flex;flex-direction:column;">
+            <!-- Resize handles -->
+            <div style="position:absolute;bottom:0;right:0;width:12px;height:12px;cursor:se-resize;z-index:200;" onmousedown="startBrowserResize(event, 'se')"></div>
+            <div style="position:absolute;bottom:0;left:0;width:12px;height:12px;cursor:sw-resize;z-index:200;" onmousedown="startBrowserResize(event, 'sw')"></div>
+            <div style="position:absolute;top:0;right:0;width:12px;height:12px;cursor:ne-resize;z-index:200;" onmousedown="startBrowserResize(event, 'ne')"></div>
+            <div style="position:absolute;top:0;left:0;width:12px;height:12px;cursor:nw-resize;z-index:200;" onmousedown="startBrowserResize(event, 'nw')"></div>
+            <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:30px;height:5px;cursor:s-resize;z-index:200;" onmousedown="startBrowserResize(event, 's')"></div>
+            <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:30px;height:5px;cursor:n-resize;z-index:200;" onmousedown="startBrowserResize(event, 'n')"></div>
+            <div style="position:absolute;right:0;top:50%;transform:translateY(-50%);width:5px;height:30px;cursor:e-resize;z-index:200;" onmousedown="startBrowserResize(event, 'e')"></div>
+            <div style="position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:30px;cursor:w-resize;z-index:200;" onmousedown="startBrowserResize(event, 'w')"></div>
+
+            <div class="browser-chrome" style="cursor:grab;" onmousedown="startBrowserDrag(event)">
+              <div class="browser-dot bd-r" onclick="closeTrueViewWindow()" style="cursor:pointer;" title="Close TrueView"></div>
+              <div class="browser-dot bd-y"></div>
+              <div class="browser-dot bd-g"></div>
+              <div class="browser-urlbar">
+                <div class="browser-url-text">localhost:8080/AcmeOrders/Dashboard</div>
+              </div>
+            </div>
+            <div class="browser-tab-bar">
+              <div class="browser-tab">
+                <div class="browser-tab-dot"></div>
+                ACME Orders · Preview
+              </div>
+            </div>
+            <div class="browser-content" style="display: flex; flex-direction: column; padding: 0; overflow-y: auto;">
+              <div class="browser-preview-banner">
+                <div class="browser-preview-banner-dot"></div>
+                UI preview only: backend logic and data reflect the last published version.
+              </div>
+              <div style="padding: 18px; display: flex; flex-direction: column; gap: 18px; flex: 1; overflow-y: auto; font-size: 13px;">
+                <!-- Header -->
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div style="font-size: 18px; font-weight: 700; color: #1a1a1a;">Requests</div>
+                  <button style="background: #1565C0; color: #fff; border: none; border-radius: 3px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;">Add Request</button>
+                </div>
+
+                <!-- Stats Cards -->
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px;">
+                  <div style="border: 1px solid #E0E0E0; border-radius: 5px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+                    <div><div style="font-size: 16px; font-weight: 700; color: #1a1a1a;">4</div><div style="font-size: 11px; color: #666; margin-top: 2px;">Pending</div></div>
+                    <div style="width: 28px; height: 28px; background: #FFF3E0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #FF9800;">⏰</div>
+                  </div>
+                  <div style="border: 1px solid #E0E0E0; border-radius: 5px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+                    <div><div style="font-size: 16px; font-weight: 700; color: #1a1a1a;">5</div><div style="font-size: 11px; color: #666; margin-top: 2px;">Declined</div></div>
+                    <div style="width: 28px; height: 28px; background: #FFEBEE; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #F44336;">✕</div>
+                  </div>
+                  <div style="border: 1px solid #E0E0E0; border-radius: 5px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+                    <div><div style="font-size: 16px; font-weight: 700; color: #1a1a1a;">17</div><div style="font-size: 11px; color: #666; margin-top: 2px;">Approved</div></div>
+                    <div style="width: 28px; height: 28px; background: #E8F5E9; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #4CAF50;">✓</div>
+                  </div>
+                </div>
+
+                <!-- Last Submitted -->
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <div style="font-size: 13px; font-weight: 700; color: #1a1a1a;">Last Submitted</div>
+                    <a href="#" style="color: #1565C0; text-decoration: none; font-size: 11px; font-weight: 600;">View All</a>
+                  </div>
+
+                  <div style="border: 1px solid #E0E0E0; border-radius: 3px; overflow: hidden; font-size: 11px;">
+                    <!-- Header -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; background: #F5F5F5; border-bottom: 1px solid #E0E0E0; font-weight: 700; color: #666;">
+                      <div>ID</div><div>Description</div><div>User</div><div>Pri</div><div>Date</div>
+                    </div>
+                    <!-- Row 1 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">65</div>
+                      <div style="color: #666; font-size: 11px;">Erratic behavior</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Andrea</div></div>
+                      <div style="background: #1565C0; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">H</div>
+                      <div style="color: #999; font-size: 10px;">22 Jun</div>
+                    </div>
+                    <!-- Row 2 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">66</div>
+                      <div style="color: #666; font-size: 11px;">Login issue</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Alex</div></div>
+                      <div style="background: #1565C0; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">H</div>
+                      <div style="color: #999; font-size: 10px;">21 Jun</div>
+                    </div>
+                    <!-- Row 3 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">67</div>
+                      <div style="color: #666; font-size: 11px;">Typo in header</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Sam</div></div>
+                      <div style="background: #FFB74D; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">M</div>
+                      <div style="color: #999; font-size: 10px;">20 Jun</div>
+                    </div>
+                    <!-- Row 4 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">68</div>
+                      <div style="color: #666; font-size: 11px;">Button alignment issue</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Maria</div></div>
+                      <div style="background: #81C784; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">L</div>
+                      <div style="color: #999; font-size: 10px;">19 Jun</div>
+                    </div>
+                    <!-- Row 5 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">69</div>
+                      <div style="color: #666; font-size: 11px;">Missing validation message</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">John</div></div>
+                      <div style="background: #FFB74D; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">M</div>
+                      <div style="color: #999; font-size: 10px;">18 Jun</div>
+                    </div>
+                    <!-- Row 6 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">70</div>
+                      <div style="color: #666; font-size: 11px;">API timeout on search</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">David</div></div>
+                      <div style="background: #1565C0; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">H</div>
+                      <div style="color: #999; font-size: 10px;">17 Jun</div>
+                    </div>
+                    <!-- Row 7 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">71</div>
+                      <div style="color: #666; font-size: 11px;">Export to CSV broken</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Emma</div></div>
+                      <div style="background: #1565C0; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">H</div>
+                      <div style="color: #999; font-size: 10px;">16 Jun</div>
+                    </div>
+                    <!-- Row 8 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">72</div>
+                      <div style="color: #666; font-size: 11px;">Date filter not working</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Chris</div></div>
+                      <div style="background: #81C784; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">L</div>
+                      <div style="color: #999; font-size: 10px;">15 Jun</div>
+                    </div>
+                    <!-- Row 9 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">73</div>
+                      <div style="color: #666; font-size: 11px;">Pagination not updating</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Monica</div></div>
+                      <div style="background: #1565C0; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">H</div>
+                      <div style="color: #999; font-size: 10px;">14 Jun</div>
+                    </div>
+                    <!-- Row 10 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">74</div>
+                      <div style="color: #666; font-size: 11px;">Search results empty</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Thomas</div></div>
+                      <div style="background: #FFB74D; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">M</div>
+                      <div style="color: #999; font-size: 10px;">13 Jun</div>
+                    </div>
+                    <!-- Row 11 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F0F0F0; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">75</div>
+                      <div style="color: #666; font-size: 11px;">Sort column header broken</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Nicole</div></div>
+                      <div style="background: #1565C0; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">H</div>
+                      <div style="color: #999; font-size: 10px;">12 Jun</div>
+                    </div>
+                    <!-- Row 12 -->
+                    <div style="display: grid; grid-template-columns: 50px 1fr 60px 50px 60px; gap: 10px; padding: 8px 12px; align-items: center;">
+                      <div style="color: #1565C0; font-weight: 600;">76</div>
+                      <div style="color: #666; font-size: 11px;">Modal dialog alignment</div>
+                      <div style="display: flex; align-items: center; gap: 4px;"><div style="width: 16px; height: 16px; background: #999; border-radius: 50%;"></div><div style="font-size: 10px;">Ryan</div></div>
+                      <div style="background: #81C784; color: #fff; padding: 3px 5px; border-radius: 2px; font-weight: 600; text-align: center; font-size: 10px;">L</div>
+                      <div style="color: #999; font-size: 10px;">11 Jun</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      studioContainer.innerHTML = htmlContent;
+    }
+
+    function closeTrueViewWindow() {
+      // Hide the browser window instead of closing it
+      var browserWin = document.getElementById('tv-browser-win');
+      if (browserWin) {
+        browserWin.style.display = 'none';
+      }
+    }
+
+    function handlePublishNow() {
+      // Close the publish dialog first
+      document.getElementById('publish-dialog').classList.remove('active');
+
+      // After dialog closes, find and update the studio publish button
+      setTimeout(function() {
+        // Search the entire studio container for any element with green background and "Publish" text
+        var studioContainer = document.getElementById('studio-lofi');
+        if (!studioContainer) return;
+
+        // Find all divs and look for the publish button
+        var allElements = studioContainer.querySelectorAll('*');
+        var studioPublishBtn = null;
+
+        for (var i = 0; i < allElements.length; i++) {
+          var el = allElements[i];
+          var text = (el.textContent || '').trim();
+          var style = window.getComputedStyle(el);
+          var bgColor = style.backgroundColor;
+
+          // Look for element with "Publish" text and green background (rgb similar to #4CAF50)
+          if (text && text.includes('Publish') && !text.includes('Mentor') && bgColor && bgColor.includes('76')) {
+            studioPublishBtn = el;
+            break;
+          }
+        }
+
+        // Fallback: search in the topbar area specifically
+        if (!studioPublishBtn) {
+          var topbar = studioContainer.querySelector('.studio-topbar');
+          if (topbar) {
+            var topbarEls = topbar.querySelectorAll('div');
+            for (var i = 0; i < topbarEls.length; i++) {
+              var el = topbarEls[i];
+              var text = (el.textContent || '').trim();
+              if (text.includes('1 Publish')) {
+                studioPublishBtn = el;
+                break;
+              }
+            }
+          }
+        }
+
+        if (studioPublishBtn) {
+          var originalText = studioPublishBtn.textContent;
+          var originalOpacity = studioPublishBtn.style.opacity || '1';
+
+          // Show loading state on studio button
+          studioPublishBtn.textContent = 'Publishing...';
+          studioPublishBtn.style.opacity = '0.7';
+          studioPublishBtn.style.pointerEvents = 'none';
+
+          // After 1.5 seconds, show the browser window preview
+          setTimeout(function() {
+            studioPublishBtn.textContent = originalText;
+            studioPublishBtn.style.opacity = originalOpacity;
+            studioPublishBtn.style.pointerEvents = 'auto';
+
+            // Show the browser window preview using the new toggle approach
+            toggleBrowserPreview();
+          }, 1500);
+        }
+      }, 50);
+    }
+
+    function openPublishDialog() {
+      document.getElementById('publish-dialog').classList.add('active');
+    }
+
+    function closePublishDialog() {
+      document.getElementById('publish-dialog').classList.remove('active');
+    }
+
+    // Set up event listeners
+    document.querySelectorAll('input[name="button-label"]').forEach(input => {
+      input.addEventListener('change', updateButtonLabel);
+    });
+    document.querySelectorAll('input[name="launch-behavior"]').forEach(input => {
+      input.addEventListener('change', updateLaunchBehavior);
+    });
+    document.getElementById('show-message').addEventListener('change', updateMessageVisibility);
+    document.querySelectorAll('input[name="publish-state"]').forEach(input => {
+      input.addEventListener('change', updatePublishState);
+    });
+    document.querySelectorAll('input[name="unpublished-ux"]').forEach(input => {
+      input.addEventListener('change', applyUnpublishedState);
+    });
+
+    selectFlow();
+
+    // Button label naming variants
+    function tvBtnVariant(label, iconHtml, color, bg, border) {
+      if (iconHtml && !label) {
+        return '<div style="background:' + bg + ';border:1.5px solid ' + border + ';border-radius:5px;padding:7px 14px;display:flex;align-items:center;justify-content:center;min-width:38px;">' + iconHtml + '</div>';
+      }
+      var prefix = iconHtml ? iconHtml + ' ' : '';
+      return '<div style="background:' + bg + ';color:' + color + ';border:1.5px solid ' + border + ';font-size:14px;font-weight:700;border-radius:5px;padding:7px 14px;">' + prefix + label + '</div>';
+    }
+
+    function topbarCloseup(btnHtml) {
+      return '<div style="display:flex;flex-direction:column;width:100%;">'
+        + '<div style="width:100%;background:#fff;border:1px solid #CCC;border-radius:10px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.10);">'
+          + '<div style="background:#F0F0F0;border-bottom:1px solid #D0D0D0;padding:10px 14px;display:flex;align-items:center;gap:8px;">'
+            + '<div style="width:13px;height:13px;border-radius:50%;background:#FF5F57;"></div>'
+            + '<div style="width:13px;height:13px;border-radius:50%;background:#FEBC2E;"></div>'
+            + '<div style="width:13px;height:13px;border-radius:50%;background:#28C840;"></div>'
+            + '<div style="flex:1;height:9px;background:#E4E4E4;border-radius:4px;margin:0 8px;"></div>'
+          + '</div>'
+          + '<div style="background:#F8F8F8;border-bottom:1px solid #E0E0E0;padding:14px 22px;display:flex;align-items:center;gap:12px;">'
+            + '<div style="display:flex;align-items:center;gap:10px;flex:1;">'
+              + '<div style="width:24px;height:24px;background:#CC0000;border-radius:5px;flex-shrink:0;"></div>'
+              + '<div style="font-size:15px;font-weight:700;color:#333;">ODC Studio</div>'
+              + '<div style="font-size:16px;color:#555;background:#fff;border:1px solid #DDD;border-radius:4px 4px 0 0;padding:5px 16px;border-bottom:2px solid #F8F8F8;margin-bottom:-15px;">ACME Orders &times;</div>'
+            + '</div>'
+            + '<div style="display:flex;align-items:center;gap:8px;">'
+              + '<div style="font-size:14px;font-weight:700;color:#fff;background:#1565C0;border-radius:5px;padding:7px 16px;">1 Publish</div>'
+              + btnHtml
+            + '</div>'
+            + '<div style="flex:1;display:flex;justify-content:flex-end;">'
+              + '<div style="font-size:14px;color:#555;border:1px solid #DDD;border-radius:5px;padding:7px 14px;">Mentor</div>'
+            + '</div>'
+          + '</div>'
+        + '</div>'
+      + '</div>';
+    }
+
+    var NAMING_VARIANTS = {
+      n1: {
+        title: 'TrueView',
+        note: 'Branded name. Not self-explanatory on its own. Users seeing it for the first time have no idea what it does. Works once users are onboarded, but has a discoverability cost.',
+        btn: function() { return tvBtnVariant('TrueView', null, '#6A1B9A', '#F3E5F5', '#CE93D8'); },
+      },
+      n2: {
+        title: 'Preview',
+        note: 'Universal, zero learning required. Users immediately understand this opens a preview of their app. Check whether ODC Studio already uses "Preview" anywhere else before committing.',
+        btn: function() { return tvBtnVariant('Preview', null, '#1B5E20', '#E8F5E9', '#A5D6A7'); },
+      },
+      n3: {
+        title: 'Run',
+        note: 'IDE metaphor. Developers in VS Code and similar tools read "Run" as execute locally, not deploy. Short, fits the topbar, clearly distinct from Publish. A play icon reinforces the meaning.',
+        btn: function() { return tvBtnVariant('Run', '&#9654;', '#1a237e', '#E8EAF6', '#9FA8DA'); },
+      },
+      n4: {
+        title: 'Icon only',
+        note: 'No text label. Keeps the topbar lean. Risk: too ambiguous without onboarding or a tooltip. Works best if the icon is immediately recognizable to the target audience.',
+        btn: function() {
+          var eyeSvg = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="9" cy="9" rx="8" ry="5" stroke="#555" stroke-width="1.5"/><circle cx="9" cy="9" r="2.5" fill="#555"/></svg>';
+          return tvBtnVariant(null, eyeSvg, null, '#F5F5F5', '#CCCCCC');
+        },
+      },
+    };
+
+    function selectMentor() {
+      document.querySelectorAll('.flow-entry').forEach(function(c) { c.classList.remove('active'); });
+      document.querySelectorAll('.alt-card').forEach(function(c) { c.classList.remove('active'); });
+      document.querySelector('.mentor-card').classList.add('active');
+      document.getElementById('main-topbar').style.display = 'none';
+      document.getElementById('flow-section').style.display = 'none';
+      document.getElementById('proscons-section').style.display = 'none';
+      document.querySelector('.main').classList.remove('flow-mode');
+      document.getElementById('studio-lofi').innerHTML =
+        '<div class="studio-single">' + studioShell(appScreen(), tvBtnAActive, debuggerPanelCollapsed) + '</div>';
+    }
+
+    function selectNaming() {
+      document.querySelectorAll('.flow-entry').forEach(function(c) { c.classList.remove('active'); });
+      document.querySelectorAll('.alt-card').forEach(function(c) { c.classList.remove('active'); });
+      document.querySelectorAll('.boundary-card').forEach(function(c) { c.classList.remove('active'); });
+      document.querySelectorAll('.naming-card').forEach(function(c) { c.classList.add('active'); });
+      // Expand naming section if collapsed
+      var nSection = document.getElementById('naming-section');
+      if (nSection && nSection.classList.contains('collapsed')) {
+        var nHeader = nSection.previousElementSibling;
+        if (nHeader) toggleSidebarSection('naming-section', nHeader);
+      }
+      document.getElementById('main-topbar').style.display = 'none';
+      document.getElementById('flow-section').style.display = 'none';
+      document.getElementById('proscons-section').style.display = 'none';
+      document.querySelector('.main').classList.remove('flow-mode');
+
+      var keys = ['n1', 'n2', 'n3', 'n4'];
+      var rows = keys.map(function(k) {
+        var v = NAMING_VARIANTS[k];
+        return '<div style="display:flex;flex-direction:column;gap:8px;width:100%;">'
+          + '<div style="font-size:11px;font-weight:700;color:#9C6FBB;text-transform:uppercase;letter-spacing:0.1em;padding-left:2px;">' + v.title + '</div>'
+          + topbarCloseup(v.btn())
+          + '<p style="font-size:11px;color:#888;line-height:1.55;margin:0 2px;">' + v.note + '</p>'
+          + '</div>';
+      }).join('<div style="height:1px;background:#EBEBEB;margin:8px 0;"></div>');
+
+      document.getElementById('studio-lofi').innerHTML =
+        '<div style="display:flex;flex-direction:column;gap:20px;width:100%;padding:8px 0;">' + rows + '</div>';
+    }
+
+  </script>
+</body>
+</html>
